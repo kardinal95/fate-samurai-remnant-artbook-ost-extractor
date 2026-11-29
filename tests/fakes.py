@@ -3,10 +3,10 @@
 import struct
 from pathlib import Path
 
-from fsr_deluxe import layout
-from fsr_deluxe.formats import gametext
-from fsr_deluxe.formats.fdata import IDRK
-from fsr_deluxe.formats.ktsr import STREAM_RECORD, kt_hash
+from samurai_remnant import layout
+from samurai_remnant.formats import gametext
+from samurai_remnant.formats.fdata import IDRK
+from samurai_remnant.formats.ktsr import STREAM_RECORD, kt_hash
 
 RED_BC1 = struct.pack("<HHI", 0xF800, 0xF800, 0)  # 4x4 block, both endpoints pure red
 OPAQUE_BC3 = b"\xff\xff" + b"\0" * 6 + RED_BC1  # BC3 = alpha block + BC1 colour block

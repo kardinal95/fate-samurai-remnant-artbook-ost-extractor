@@ -8,9 +8,9 @@ import pytest
 from mutagen.id3 import ID3
 
 from fakes import FAKE_OGG, RED_BC1, texture, write_stream
-from fsr_deluxe import install, ost
-from fsr_deluxe.errors import ExportError
-from fsr_deluxe.formats import g1t, ktsr
+from samurai_remnant import install, ost
+from samurai_remnant.errors import ExportError
+from samurai_remnant.formats import g1t, ktsr
 
 
 def _track(tmp_path: Path, loop_start: int = 0, number: int = 1) -> ost.Track:

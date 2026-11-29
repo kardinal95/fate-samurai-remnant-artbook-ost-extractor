@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from fsr_deluxe import install, layout
+from samurai_remnant import install, layout
 
 
 def test_find_game_dir_reads_steam_library_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

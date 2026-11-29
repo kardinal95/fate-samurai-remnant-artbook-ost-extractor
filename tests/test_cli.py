@@ -1,4 +1,4 @@
-"""The fsr-deluxe commands end to end, run against the synthetic install from conftest."""
+"""The fsr-extract commands end to end, run against the synthetic install from conftest."""
 
 from pathlib import Path
 from typing import Any
@@ -8,7 +8,7 @@ from PIL import Image
 from typer.testing import CliRunner
 
 from fakes import FAKE_OGG
-from fsr_deluxe import __version__, cli, layout, ost
+from samurai_remnant import __version__, cli, layout, ost
 
 
 def test_info_reports_what_can_be_exported(fake_game: Path, runner: CliRunner) -> None:

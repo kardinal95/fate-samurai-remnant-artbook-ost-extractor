@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from fakes import FAKE_OGG, write_stream
-from fsr_deluxe.formats import ktsr
+from samurai_remnant.formats import ktsr
 
 
 def test_kt_hash_matches_game_cue_ids() -> None:

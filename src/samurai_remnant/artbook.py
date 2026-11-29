@@ -150,7 +150,7 @@ def export_html(pages: list[Page], out_dir: Path, quality: int = 90, progress: P
         t.save(thumb_dir / f"{p.name}.jpg", quality=82, optimize=True)
         data[p.section].append({"name": p.name, "img": f"pages/{p.name}.jpg", "thumb": f"thumbs/{p.name}.jpg"})
     sections = [{"key": k, "title": SECTIONS[k], "pages": v} for k, v in data.items() if v]
-    template = resources.files("fsr_deluxe").joinpath("data/viewer.html").read_text(encoding="utf-8")
+    template = resources.files("samurai_remnant").joinpath("data/viewer.html").read_text(encoding="utf-8")
     page = template.replace("/*DATA*/", json.dumps({"sections": sections, "backgrounds": backgrounds}))
     page = page.replace("{{TITLE}}", html.escape("Fate/Samurai Remnant — Digital Artbook"))
     index = out_dir / "index.html"

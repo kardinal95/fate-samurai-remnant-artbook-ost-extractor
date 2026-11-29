@@ -17,25 +17,32 @@ Run it on your own install, for your own use.
 Requires [uv](https://docs.astral.sh/uv/). `ffmpeg` on `PATH` is needed only for
 FLAC/MP3 output or album-style loop rendering.
 
-Run it with `uvx` from a clone of this repository. The package is named
-`fsr-deluxe-extractor` and its command is `fsr-deluxe`, so `--from` is needed:
+Run it with `uvx` straight from GitHub; no clone is needed. The command is `fsr-extract`,
+so `--from` names the repository it comes from:
 
 ```powershell
-uvx --from . fsr-deluxe info                      # detect the DLC, count pages and tracks
-uvx --from . fsr-deluxe artbook --format pdf      # -> output\Fate Samurai Remnant - Digital Artbook.pdf
-uvx --from . fsr-deluxe artbook --format html     # -> output\artbook\index.html
-uvx --from . fsr-deluxe ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
+uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor fsr-extract info
 ```
 
-`.` is the clone; from elsewhere, pass its path instead. `uvx` caches the build, so after
-pulling changes add `--refresh` once. To keep `fsr-deluxe` on your `PATH` instead, run
-`uv tool install .` (and `uv tool install --reinstall .` after updates).
+The examples below shorten that to `fsr-extract`:
+
+```powershell
+fsr-extract info                      # detect the DLC, count pages and tracks
+fsr-extract artbook --format pdf      # -> output\Fate Samurai Remnant - Digital Artbook.pdf
+fsr-extract artbook --format html     # -> output\artbook\index.html
+fsr-extract ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
+```
+
+`uvx` caches the build, so add `--refresh` once to pick up a newer version. To keep
+`fsr-extract` on your `PATH` instead, run
+`uv tool install git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor`
+(add `--reinstall` to update). From a clone, `--from .` works in place of the URL.
 
 The game folder is found automatically: the Steam client's folder (from the Windows
 registry, or the standard install folders) and every library in its `libraryfolders.vdf`.
 If that fails, pass `--game DIR` or set `FSR_GAME_DIR`.
 
-Common options (they go after the command; `fsr-deluxe COMMAND --help` lists them all):
+Common options (they go after the command; `fsr-extract COMMAND --help` lists them all):
 
 | Option | Meaning |
 |---|---|
@@ -74,7 +81,7 @@ See [docs/FORMATS.md](docs/FORMATS.md) for the file formats.
   requires the DLC to be installed, because the album is what the DLC sells.
 - **Titles:** the music player's titles, in five languages, are a 160-entry table
   indexed by cue number inside `ebc8c781\170b1e1e.bin`.
-- **Album order and credits** ([`data/ost.json`](src/fsr_deluxe/data/ost.json)): from
+- **Album order and credits** ([`data/ost.json`](src/samurai_remnant/data/ost.json)): from
   the official track list on gamecity.ne.jp and MusicBrainz release
   `83bb2f70-f00d-4339-9ca6-25178a4b82e0`, matched to cues by the game's Japanese titles.
   `残夜幻想 (feat.六花)` is the full version (`bgm091`); `bgm002` is the shorter in-game
@@ -106,8 +113,8 @@ The pre-commit hook checks the working tree, not only the staged changes; `git c
 ### Code layout
 
 ```
-src/fsr_deluxe/
-  cli.py          the fsr-deluxe commands: options, progress bars, error messages
+src/samurai_remnant/
+  cli.py          the fsr-extract commands: options, progress bars, error messages
   artbook.py      artbook pages: naming, book order, PDF / HTML viewer / image export
   ost/            soundtrack export
     album.py        tracklist (data/ost.json) matched to game sounds and titles; default cover

@@ -3,7 +3,7 @@ import zlib
 from pathlib import Path
 
 from fakes import idrk
-from fsr_deluxe.formats.fdata import entries, inflate, read_rdx_groups
+from samurai_remnant.formats.fdata import entries, inflate, read_rdx_groups
 
 
 def test_entries_are_listed_in_order_and_read_back(tmp_path: Path) -> None:

@@ -1,4 +1,4 @@
-"""Command line: ``fsr-deluxe info | artbook | ost``."""
+"""Command line: ``fsr-extract info | artbook | ost``."""
 
 from __future__ import annotations
 

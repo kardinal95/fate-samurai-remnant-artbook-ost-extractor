@@ -3,7 +3,7 @@ from pathlib import Path
 import pikepdf
 import pytest
 
-from fsr_deluxe import artbook, layout
+from samurai_remnant import artbook, layout
 
 
 def test_export_pdf_writes_one_page_per_book_page(fake_game: Path, tmp_path: Path) -> None:

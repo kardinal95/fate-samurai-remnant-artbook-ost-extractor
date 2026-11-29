@@ -8,8 +8,8 @@ import pytest
 from typer.testing import CliRunner
 
 from fakes import OPAQUE_BC3, RED_BC1, idrk, sprite, texture, write_stream, write_titles
-from fsr_deluxe import layout, ost
-from fsr_deluxe.formats.fdata import TYPE_G1T, TYPE_SPRITE
+from samurai_remnant import layout, ost
+from samurai_remnant.formats.fdata import TYPE_G1T, TYPE_SPRITE
 
 
 @pytest.fixture

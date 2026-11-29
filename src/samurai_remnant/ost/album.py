@@ -38,7 +38,7 @@ class Track:
 
 def load_album() -> Album:
     """The bundled album map (``data/ost.json``): album names, artists and the tracklist by cue."""
-    album: Album = json.loads(resources.files("fsr_deluxe").joinpath("data/ost.json").read_text(encoding="utf-8"))
+    album: Album = json.loads(resources.files("samurai_remnant").joinpath("data/ost.json").read_text(encoding="utf-8"))
     return album
 
 

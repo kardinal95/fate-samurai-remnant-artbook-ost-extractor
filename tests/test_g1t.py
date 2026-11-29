@@ -3,7 +3,7 @@ import struct
 import pytest
 
 from fakes import RED_BC1, sprite, texture
-from fsr_deluxe.formats import g1t
+from samurai_remnant.formats import g1t
 
 
 def test_decode_and_crop_a_bc1_texture() -> None:

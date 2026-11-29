@@ -3,8 +3,8 @@ from pathlib import Path
 import pytest
 
 from fakes import write_titles
-from fsr_deluxe import layout
-from fsr_deluxe.formats import gametext
+from samurai_remnant import layout
+from samurai_remnant.formats import gametext
 
 
 @pytest.mark.parametrize("count", [4, 5, 6])
