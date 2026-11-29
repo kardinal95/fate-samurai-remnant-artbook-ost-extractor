@@ -50,7 +50,7 @@ def render(exe: str, src_ogg: Path, dst: Path, fmt: Format, loop_start: float, l
              "ogg": ["-c:a", "libvorbis", "-q:a", "8"]}[fmt]
     cmd = [exe, "-v", "error", "-y", "-i", str(src_ogg), *filters, "-map_metadata", "-1", *codec, str(dst)]
     try:
-        # No shell, and the executable comes from shutil.which, so bandit's B603 does not apply.
+        # An argument list with no shell: nothing in cmd is parsed by a shell, so bandit's B603 does not apply.
         subprocess.run(cmd, check=True)  # nosec B603
     except subprocess.CalledProcessError as e:
         raise ExportError(f"ffmpeg failed on {dst.name} (exit code {e.returncode}).") from e
