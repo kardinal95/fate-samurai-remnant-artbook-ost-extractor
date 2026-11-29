@@ -1,0 +1,73 @@
+# Fate/Samurai Remnant — Deluxe DLC extractor
+
+Exports the **Digital Artbook & Soundtrack** DLC (Steam app 2426930) from an installed
+copy of Fate/Samurai Remnant (PC, tested on v1.3.2):
+
+- the **artbook** as one PDF, or as an offline HTML viewer laid out like the in-game
+  artbook (category tabs, thumbnail grid, full-screen pages, keyboard navigation);
+- the **soundtrack** as 94 tagged audio files in album order (5 discs: the 89-track
+  OST plus the 5 DLC-chapter tracks), with titles, artists, disc/track numbers,
+  album info and embedded cover art.
+
+Game files are only read; the tool refuses to write into the game folder.
+Run it on your own install, for your own use.
+
+## Usage
+
+Requires [uv](https://docs.astral.sh/uv/). `ffmpeg` on `PATH` is needed only for
+FLAC/MP3 output or album-style loop rendering. Run the commands from a clone of this
+repository.
+
+The game folder is found automatically: the Steam client's folder (from the Windows
+registry, or the standard install folders) and every library in its `libraryfolders.vdf`.
+If that fails, pass `--game DIR` or set `FSR_GAME_DIR`.
+
+```powershell
+uv run fsr-deluxe info                      # detect the DLC, count pages and tracks
+uv run fsr-deluxe artbook --format pdf      # -> output\Fate Samurai Remnant - Digital Artbook.pdf
+uv run fsr-deluxe artbook --format html     # -> output\artbook\index.html
+uv run fsr-deluxe ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
+```
+
+Common options:
+
+| Option | Meaning |
+|---|---|
+| `--game DIR` | game folder (default: `FSR_GAME_DIR`, then the Steam libraries) |
+| `--out DIR` | where `artbook` and `ost` write (default `output`) |
+| `artbook --format pdf\|html\|png\|jpg` | PDF, HTML viewer, or loose page images |
+| `artbook --quality 92` | JPEG quality of PDF/HTML/JPG pages |
+| `ost --format ogg\|flac\|mp3` | `ogg` copies the game's Ogg Vorbis streams bit-exact (default) |
+| `ost --lang en\|ja\|ko\|zh-hans\|zh-hant` | title language, read from the game's own music-player text |
+| `ost --loops 2 --fade 10` | render looping tracks album-style: intro + loop × N, then fade. These tracks are re-encoded; tracks without a loop point are still copied bit-exact |
+| `ost --extras` | also export the in-game edit of the theme and one untitled cue |
+| `ost --cover FILE` / `--no-cover` | cover art override (default: the artbook's key art) |
+
+## How it works
+
+See [docs/FORMATS.md](docs/FORMATS.md) for the file formats.
+
+- **Detection:** `b6e28c40\root.rdx` assigns each `.fdata` archive to a content group;
+  group 2 is this DLC. Its page archive `0x8ac3603e.fdata` holds 189 pages (3840×2160,
+  BC1) and 5 backgrounds as G1T textures, each followed by a sprite record with the
+  page name and crop rectangle.
+- **Soundtrack:** the DLC has no audio; its music player plays base-game music cues
+  `bgm001`–`bgm096` stored as KOVS-wrapped Ogg Vorbis in KTSR stream files under
+  `b6e28c40\data`. Cue ids are the engine's name hash of `bgmNNN`. `ost` still
+  requires the DLC to be installed, because the album is what the DLC sells.
+- **Titles:** the music player's titles, in five languages, are a 160-entry table
+  indexed by cue number inside `ebc8c781\170b1e1e.bin`.
+- **Album order and credits** ([`data/ost.json`](src/fsr_deluxe/data/ost.json)): from
+  the official track list on gamecity.ne.jp and MusicBrainz release
+  `83bb2f70-f00d-4339-9ca6-25178a4b82e0`, matched to cues by the game's Japanese titles.
+  `残夜幻想 (feat.六花)` is the full version (`bgm091`); `bgm002` is the shorter in-game
+  edit and is exported only with `--extras`.
+
+Album-style lengths are an approximation: the official album masters differ per track,
+so `--loops 2` will not match the album durations exactly.
+
+## Licence
+
+The code is MIT-licensed (see [LICENSE](LICENSE)). It ships no game data; everything it
+exports stays the property of KOEI TECMO GAMES and TYPE-MOON, for personal use by owners
+of the DLC.

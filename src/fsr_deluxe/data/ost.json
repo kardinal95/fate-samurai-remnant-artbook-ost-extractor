@@ -1,0 +1,870 @@
+{
+ "album_ja": "Fate/Samurai Remnant オリジナルサウンドトラック",
+ "album": "Fate/Samurai Remnant Original Soundtrack",
+ "album_artist": "Various Artists",
+ "date": "2024-03-27",
+ "label": "KOEI TECMO GAMES",
+ "catalog": "KECH-2007/10",
+ "source": "Track order and credits: official tracklist (gamecity.ne.jp/fate-sr/special/soundtrack.html) and MusicBrainz release 83bb2f70-f00d-4339-9ca6-25178a4b82e0 (digital, 94 tracks). Titles per language come from the game text at export time.",
+ "discs": 5,
+ "tracks": [
+  {
+   "disc": 1,
+   "track": 1,
+   "cue": "bgm004",
+   "title_ja": "盈月の夜へ",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 131000
+  },
+  {
+   "disc": 1,
+   "track": 2,
+   "cue": "bgm074",
+   "title_ja": "月を辿りて",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 143000
+  },
+  {
+   "disc": 1,
+   "track": 3,
+   "cue": "bgm075",
+   "title_ja": "黒閃",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 39000
+  },
+  {
+   "disc": 1,
+   "track": 4,
+   "cue": "bgm091",
+   "title_ja": "残夜幻想 (feat.六花)",
+   "artist_ja": "スパイラル・ラダー feat. 六花",
+   "artist_en": "Spiral Ladder feat. Licca",
+   "length_ms": 305000
+  },
+  {
+   "disc": 1,
+   "track": 5,
+   "cue": "bgm057",
+   "title_ja": "追憶の唄",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 187000
+  },
+  {
+   "disc": 1,
+   "track": 6,
+   "cue": "bgm007",
+   "title_ja": "日日是好日",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 208000
+  },
+  {
+   "disc": 1,
+   "track": 7,
+   "cue": "bgm005",
+   "title_ja": "日常の鞘・戦陣",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 290000
+  },
+  {
+   "disc": 1,
+   "track": 8,
+   "cue": "bgm064",
+   "title_ja": "危機襲来",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 111000
+  },
+  {
+   "disc": 1,
+   "track": 9,
+   "cue": "bgm076",
+   "title_ja": "水臨",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 46000
+  },
+  {
+   "disc": 1,
+   "track": 10,
+   "cue": "bgm042",
+   "title_ja": "威風凜然",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 214000
+  },
+  {
+   "disc": 1,
+   "track": 11,
+   "cue": "bgm032",
+   "title_ja": "青天の霹靂",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 192000
+  },
+  {
+   "disc": 1,
+   "track": 12,
+   "cue": "bgm034",
+   "title_ja": "血風 ～Samurai Remnant ver.～",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 171000
+  },
+  {
+   "disc": 1,
+   "track": 13,
+   "cue": "bgm077",
+   "title_ja": "止言",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 67000
+  },
+  {
+   "disc": 1,
+   "track": 14,
+   "cue": "bgm072",
+   "title_ja": "月盈つるまで",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 123000
+  },
+  {
+   "disc": 1,
+   "track": 15,
+   "cue": "bgm061",
+   "title_ja": "泰平の町",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 207000
+  },
+  {
+   "disc": 1,
+   "track": 16,
+   "cue": "bgm009",
+   "title_ja": "花、行き交いて",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 218000
+  },
+  {
+   "disc": 1,
+   "track": 17,
+   "cue": "bgm008",
+   "title_ja": "花、行き交いて・戦陣",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 223000
+  },
+  {
+   "disc": 1,
+   "track": 18,
+   "cue": "bgm055",
+   "title_ja": "立ち塞がる巨壁",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 179000
+  },
+  {
+   "disc": 1,
+   "track": 19,
+   "cue": "bgm048",
+   "title_ja": "天下を斬る ～流離武芸帖～",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 196000
+  },
+  {
+   "disc": 1,
+   "track": 20,
+   "cue": "bgm013",
+   "title_ja": "将軍のお膝元",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 261000
+  },
+  {
+   "disc": 1,
+   "track": 21,
+   "cue": "bgm012",
+   "title_ja": "将軍のお膝元・戦陣",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 267000
+  },
+  {
+   "disc": 2,
+   "track": 1,
+   "cue": "bgm006",
+   "title_ja": "日常の鞘",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 290000
+  },
+  {
+   "disc": 2,
+   "track": 2,
+   "cue": "bgm065",
+   "title_ja": "闇夜の烏",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 122000
+  },
+  {
+   "disc": 2,
+   "track": 3,
+   "cue": "bgm058",
+   "title_ja": "盤上戦技",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 155000
+  },
+  {
+   "disc": 2,
+   "track": 4,
+   "cue": "bgm011",
+   "title_ja": "見捨てられたモノ",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 155000
+  },
+  {
+   "disc": 2,
+   "track": 5,
+   "cue": "bgm056",
+   "title_ja": "若旦那繁盛記",
+   "artist_ja": "James Harris & 篠田大介",
+   "artist_en": "James Harris & Daisuke Shinoda",
+   "length_ms": 167000
+  },
+  {
+   "disc": 2,
+   "track": 6,
+   "cue": "bgm024",
+   "title_ja": "弾む心",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 113000
+  },
+  {
+   "disc": 2,
+   "track": 7,
+   "cue": "bgm052",
+   "title_ja": "あなたのお側に",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 194000
+  },
+  {
+   "disc": 2,
+   "track": 8,
+   "cue": "bgm025",
+   "title_ja": "さやけき調べ",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 125000
+  },
+  {
+   "disc": 2,
+   "track": 9,
+   "cue": "bgm028",
+   "title_ja": "二天、閃く",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 220000
+  },
+  {
+   "disc": 2,
+   "track": 10,
+   "cue": "bgm044",
+   "title_ja": "斯くて、旗は失われ",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 162000
+  },
+  {
+   "disc": 2,
+   "track": 11,
+   "cue": "bgm031",
+   "title_ja": "百刃繚乱",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 229000
+  },
+  {
+   "disc": 2,
+   "track": 12,
+   "cue": "bgm073",
+   "title_ja": "記録：慶安四年 盈月争奪",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 95000
+  },
+  {
+   "disc": 2,
+   "track": 13,
+   "cue": "bgm016",
+   "title_ja": "雅俗折々",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 232000
+  },
+  {
+   "disc": 2,
+   "track": 14,
+   "cue": "bgm071",
+   "title_ja": "お江戸評定",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 133000
+  },
+  {
+   "disc": 2,
+   "track": 15,
+   "cue": "bgm027",
+   "title_ja": "浮き世に暮らす",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 117000
+  },
+  {
+   "disc": 2,
+   "track": 16,
+   "cue": "bgm026",
+   "title_ja": "畝と畔の小径",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 127000
+  },
+  {
+   "disc": 2,
+   "track": 17,
+   "cue": "bgm051",
+   "title_ja": "朱槍は奔る",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 175000
+  },
+  {
+   "disc": 2,
+   "track": 18,
+   "cue": "bgm050",
+   "title_ja": "灼光の射手",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 190000
+  },
+  {
+   "disc": 2,
+   "track": 19,
+   "cue": "bgm054",
+   "title_ja": "凶拳",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 147000
+  },
+  {
+   "disc": 2,
+   "track": 20,
+   "cue": "bgm015",
+   "title_ja": "外つ国の風",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 268000
+  },
+  {
+   "disc": 2,
+   "track": 21,
+   "cue": "bgm036",
+   "title_ja": "蛟竜毒蛇",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 231000
+  },
+  {
+   "disc": 2,
+   "track": 22,
+   "cue": "bgm078",
+   "title_ja": "激濤",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 72000
+  },
+  {
+   "disc": 2,
+   "track": 23,
+   "cue": "bgm070",
+   "title_ja": "こぼれ落ちて",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 130000
+  },
+  {
+   "disc": 3,
+   "track": 1,
+   "cue": "bgm041",
+   "title_ja": "二天を継ぐ者",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 291000
+  },
+  {
+   "disc": 3,
+   "track": 2,
+   "cue": "bgm059",
+   "title_ja": "霊地騒乱",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 166000
+  },
+  {
+   "disc": 3,
+   "track": 3,
+   "cue": "bgm010",
+   "title_ja": "見捨てられたモノ・戦陣",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 284000
+  },
+  {
+   "disc": 3,
+   "track": 4,
+   "cue": "bgm033",
+   "title_ja": "シノビバタラキ",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 193000
+  },
+  {
+   "disc": 3,
+   "track": 5,
+   "cue": "bgm063",
+   "title_ja": "兵の心",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 120000
+  },
+  {
+   "disc": 3,
+   "track": 6,
+   "cue": "bgm049",
+   "title_ja": "東雲を背負い",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 187000
+  },
+  {
+   "disc": 3,
+   "track": 7,
+   "cue": "bgm053",
+   "title_ja": "魔女と愉快な愛豚たち",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 164000
+  },
+  {
+   "disc": 3,
+   "track": 8,
+   "cue": "bgm062",
+   "title_ja": "笑う門に",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 122000
+  },
+  {
+   "disc": 3,
+   "track": 9,
+   "cue": "bgm066",
+   "title_ja": "風雲急を告げる",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 111000
+  },
+  {
+   "disc": 3,
+   "track": 10,
+   "cue": "bgm023",
+   "title_ja": "深奥にて",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 138000
+  },
+  {
+   "disc": 3,
+   "track": 11,
+   "cue": "bgm040",
+   "title_ja": "相照らす剣",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 304000
+  },
+  {
+   "disc": 3,
+   "track": 12,
+   "cue": "bgm079",
+   "title_ja": "繋心",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 34000
+  },
+  {
+   "disc": 3,
+   "track": 13,
+   "cue": "bgm068",
+   "title_ja": "覗くは霽月",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 123000
+  },
+  {
+   "disc": 3,
+   "track": 14,
+   "cue": "bgm030",
+   "title_ja": "苦闘なるとも",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 208000
+  },
+  {
+   "disc": 3,
+   "track": 15,
+   "cue": "bgm043",
+   "title_ja": "烈焔纏いて",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 216000
+  },
+  {
+   "disc": 3,
+   "track": 16,
+   "cue": "bgm080",
+   "title_ja": "永訣",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 53000
+  },
+  {
+   "disc": 3,
+   "track": 17,
+   "cue": "bgm018",
+   "title_ja": "蓮の咲くところ",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 157000
+  },
+  {
+   "disc": 3,
+   "track": 18,
+   "cue": "bgm017",
+   "title_ja": "蓮の咲くところ・戦陣",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 257000
+  },
+  {
+   "disc": 3,
+   "track": 19,
+   "cue": "bgm035",
+   "title_ja": "竜虎相搏",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 212000
+  },
+  {
+   "disc": 3,
+   "track": 20,
+   "cue": "bgm081",
+   "title_ja": "赦雨",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 50000
+  },
+  {
+   "disc": 3,
+   "track": 21,
+   "cue": "bgm047",
+   "title_ja": "地の底の魔人",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 217000
+  },
+  {
+   "disc": 3,
+   "track": 22,
+   "cue": "bgm020",
+   "title_ja": "残影揺らめいて",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 135000
+  },
+  {
+   "disc": 3,
+   "track": 23,
+   "cue": "bgm019",
+   "title_ja": "残影揺らめいて・戦陣",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 215000
+  },
+  {
+   "disc": 3,
+   "track": 24,
+   "cue": "bgm014",
+   "title_ja": "外つ国の風・戦陣",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 273000
+  },
+  {
+   "disc": 3,
+   "track": 25,
+   "cue": "bgm067",
+   "title_ja": "忍び寄る足音",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 121000
+  },
+  {
+   "disc": 4,
+   "track": 1,
+   "cue": "bgm045",
+   "title_ja": "黒風一陣",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 280000
+  },
+  {
+   "disc": 4,
+   "track": 2,
+   "cue": "bgm060",
+   "title_ja": "地脈争覇",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 181000
+  },
+  {
+   "disc": 4,
+   "track": 3,
+   "cue": "bgm029",
+   "title_ja": "鎧袖一触",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 218000
+  },
+  {
+   "disc": 4,
+   "track": 4,
+   "cue": "bgm037",
+   "title_ja": "まつろわぬもの",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 255000
+  },
+  {
+   "disc": 4,
+   "track": 5,
+   "cue": "bgm082",
+   "title_ja": "晨耀",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 64000
+  },
+  {
+   "disc": 4,
+   "track": 6,
+   "cue": "bgm083",
+   "title_ja": "嵐花",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 53000
+  },
+  {
+   "disc": 4,
+   "track": 7,
+   "cue": "bgm001",
+   "title_ja": "千里の絆",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 264000
+  },
+  {
+   "disc": 4,
+   "track": 8,
+   "cue": "bgm084",
+   "title_ja": "過客",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 70000
+  },
+  {
+   "disc": 4,
+   "track": 9,
+   "cue": "bgm069",
+   "title_ja": "二刀に懸ける",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 114000
+  },
+  {
+   "disc": 4,
+   "track": 10,
+   "cue": "bgm022",
+   "title_ja": "怨嗟の天楼",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 316000
+  },
+  {
+   "disc": 4,
+   "track": 11,
+   "cue": "bgm038",
+   "title_ja": "獄門開きたり",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 334000
+  },
+  {
+   "disc": 4,
+   "track": 12,
+   "cue": "bgm085",
+   "title_ja": "呪願両断",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 65000
+  },
+  {
+   "disc": 4,
+   "track": 13,
+   "cue": "bgm046",
+   "title_ja": "天網の檻",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 209000
+  },
+  {
+   "disc": 4,
+   "track": 14,
+   "cue": "bgm039",
+   "title_ja": "八十禍津日神",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 265000
+  },
+  {
+   "disc": 4,
+   "track": 15,
+   "cue": "bgm086",
+   "title_ja": "擬神斬壊",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 48000
+  },
+  {
+   "disc": 4,
+   "track": 16,
+   "cue": "bgm021",
+   "title_ja": "宵を待つ",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 144000
+  },
+  {
+   "disc": 4,
+   "track": 17,
+   "cue": "bgm087",
+   "title_ja": "剣の果て",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 84000
+  },
+  {
+   "disc": 4,
+   "track": 18,
+   "cue": "bgm088",
+   "title_ja": "終わらぬ道",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 94000
+  },
+  {
+   "disc": 4,
+   "track": 19,
+   "cue": "bgm003",
+   "title_ja": "仄暗き帳下で",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 246000
+  },
+  {
+   "disc": 4,
+   "track": 20,
+   "cue": "bgm089",
+   "title_ja": "cosmic air ～Samurai Remnant ver.～",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 193000
+  },
+  {
+   "disc": 5,
+   "track": 1,
+   "cue": "bgm092",
+   "title_ja": "黄金の闘技場 ～慶安神前試合～",
+   "artist_ja": "James Harris & 篠田大介",
+   "artist_en": "James Harris & Daisuke Shinoda",
+   "length_ms": 188000
+  },
+  {
+   "disc": 5,
+   "track": 2,
+   "cue": "bgm093",
+   "title_ja": "災いのカミ ～Samurai Remnant ver.～",
+   "artist_ja": "芳賀敬太 & 篠田大介",
+   "artist_en": "Keita Haga & Daisuke Shinoda",
+   "length_ms": 178000
+  },
+  {
+   "disc": 5,
+   "track": 3,
+   "cue": "bgm094",
+   "title_ja": "夜桜と散れ",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 235000
+  },
+  {
+   "disc": 5,
+   "track": 4,
+   "cue": "bgm095",
+   "title_ja": "翔けよ白龍",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 211000
+  },
+  {
+   "disc": 5,
+   "track": 5,
+   "cue": "bgm096",
+   "title_ja": "慈翼降臨",
+   "artist_ja": "篠田大介",
+   "artist_en": "Daisuke Shinoda",
+   "length_ms": 287000
+  }
+ ],
+ "extras": [
+  {
+   "cue": "bgm002",
+   "note": "in-game edit of 残夜幻想 (feat.六花)",
+   "suffix_en": " (In-Game Ver.)",
+   "suffix_ja": " (ゲーム内ver.)"
+  },
+  {
+   "cue": "bgm090",
+   "note": "untitled in-game cue, not on the album"
+  }
+ ]
+}

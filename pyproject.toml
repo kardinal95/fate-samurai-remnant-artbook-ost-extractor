@@ -1,0 +1,36 @@
+[project]
+name = "fsr-deluxe-extractor"
+version = "0.1.0"
+description = "Export the Fate/Samurai Remnant Digital Artbook & Soundtrack DLC from an installed copy of the game."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "img2pdf>=0.6.3",
+    "mutagen>=1.47",
+    "pillow>=11.0",
+]
+
+[project.scripts]
+fsr-deluxe = "fsr_deluxe.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fsr_deluxe"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
