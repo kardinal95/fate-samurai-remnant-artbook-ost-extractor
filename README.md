@@ -66,6 +66,7 @@ Exit codes:
 | 3 | game folder not found, or not a Fate/Samurai Remnant install |
 | 4 | the Digital Artbook & Soundtrack DLC is not installed |
 | 5 | export failed: ffmpeg missing or failing, no tracks found |
+| 6 | a game archive is corrupt or holds unexpected data (e.g. a sprite name that is not a plain file name) |
 
 ## How it works
 

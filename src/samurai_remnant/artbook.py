@@ -16,6 +16,7 @@ import img2pdf
 from PIL import Image
 
 from . import Progress
+from .errors import BadArchive
 from .formats import g1t
 from .formats.fdata import TYPE_G1T, TYPE_SPRITE, Entry, entries
 
@@ -27,6 +28,8 @@ SECTIONS = {
     "04_World": "World",
 }
 BACKGROUND_PREFIX = "stl_artbook_bg_"
+# Sprite names become file names and viewer data, so anything else is refused.
+SAFE_NAME = re.compile(r"[A-Za-z0-9_]+")
 
 
 class Format(StrEnum):
@@ -57,7 +60,10 @@ def _order_key(name: str) -> tuple[int | str, ...]:
 
 
 def scan_pages(archive: Path) -> list[Page]:
-    """List artbook pages in book order. Each G1T is followed by its sprite record."""
+    """List artbook pages in book order. Each G1T is followed by its sprite record.
+
+    Raises ``BadArchive`` for a sprite name that is not plain letters, digits and underscores.
+    """
     pages: list[Page] = []
     pending: Entry | None = None
     for e in entries(archive):
@@ -71,6 +77,8 @@ def scan_pages(archive: Path) -> list[Page]:
         if sprite is None:
             continue  # the 2K archive starts with a multi-sprite UI atlas
         name = sprite.name
+        if not SAFE_NAME.fullmatch(name):
+            raise BadArchive(f"{archive.name}: unexpected sprite name {name!r}")
         if name.startswith(BACKGROUND_PREFIX):
             section = "bg"
         else:
@@ -151,7 +159,9 @@ def export_html(pages: list[Page], out_dir: Path, quality: int = 90, progress: P
         data[p.section].append({"name": p.name, "img": f"pages/{p.name}.jpg", "thumb": f"thumbs/{p.name}.jpg"})
     sections = [{"key": k, "title": SECTIONS[k], "pages": v} for k, v in data.items() if v]
     template = resources.files("samurai_remnant").joinpath("data/viewer.html").read_text(encoding="utf-8")
-    page = template.replace("/*DATA*/", json.dumps({"sections": sections, "backgrounds": backgrounds}))
+    # Escaping "<" keeps the data from closing the <script> element it is spliced into.
+    data_js = json.dumps({"sections": sections, "backgrounds": backgrounds}).replace("<", r"\u003c")
+    page = template.replace("/*DATA*/", data_js)
     page = page.replace("{{TITLE}}", html.escape("Fate/Samurai Remnant — Digital Artbook"))
     index = out_dir / "index.html"
     index.write_text(page, encoding="utf-8")

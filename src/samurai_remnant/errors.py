@@ -1,6 +1,6 @@
 """Errors the exporters raise, each carrying the exit code ``fsr-extract`` uses for it.
 
-Exit codes: 0 ok, 1 unexpected error, 2 bad command line (set by Click), 3-5 below.
+Exit codes: 0 ok, 1 unexpected error, 2 bad command line (set by Click), 3-6 below.
 """
 
 
@@ -26,3 +26,9 @@ class ExportError(FsrError):
     """The export cannot run (no ffmpeg, nothing to export) or ffmpeg failed."""
 
     exit_code = 5
+
+
+class BadArchive(FsrError):
+    """A game archive holds data the readers refuse: corrupt, truncated or tampered with."""
+
+    exit_code = 6

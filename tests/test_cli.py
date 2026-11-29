@@ -7,7 +7,7 @@ import pytest
 from PIL import Image
 from typer.testing import CliRunner
 
-from fakes import FAKE_OGG
+from fakes import FAKE_OGG, write_artbook
 from samurai_remnant import __version__, cli, layout, ost
 
 
@@ -99,6 +99,16 @@ def test_exports_need_the_dlc_and_exit_4(fake_game: Path, tmp_path: Path, runner
         assert result.exit_code == 4, cmd
         assert "not installed" in result.stderr
     assert not (tmp_path / "out").exists()
+
+
+def test_a_tampered_artbook_exits_6_and_writes_nothing(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
+    write_artbook(fake_game / layout.ARTBOOK_4K, ["stl_01_ArtWorks_000", "stl_01_ArtWorks_x/../../evil"])
+    out = tmp_path / "out"
+    for fmt in ("pdf", "html", "png"):
+        result = runner.invoke(cli.app, ["artbook", "--game", str(fake_game), "--out", str(out), "--format", fmt])
+        assert result.exit_code == 6, fmt
+        assert "unexpected sprite name 'stl_01_ArtWorks_x/../../evil'" in result.stderr
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["game"]  # neither out/ nor an escaped evil.* file
 
 
 def test_export_failures_exit_5(

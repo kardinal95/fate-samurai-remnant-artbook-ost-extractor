@@ -50,7 +50,8 @@ function label(p,i){return `${D.sections[sec].title} ${String(i+1).padStart(3,'0
 function render(){tabs.innerHTML='';D.sections.forEach((s,i)=>{const b=document.createElement('button');b.className='tab'+(i==sec?' on':'');
 b.textContent=s.title;b.onclick=()=>{sec=i;render()};tabs.appendChild(b)});
 grid.innerHTML='';D.sections[sec].pages.forEach((p,i)=>{const b=document.createElement('button');b.className='th';
-b.innerHTML=`<img loading="lazy" src="${p.thumb}" alt=""><span>${label(p,i)}</span>`;b.onclick=()=>open(i);grid.appendChild(b)});bg();
+const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=p.thumb;
+const sp=document.createElement('span');sp.textContent=label(p,i);b.append(im,sp);b.onclick=()=>open(i);grid.appendChild(b)});bg();
 const f=grid.children[0];if(f&&!view.classList.contains('on'))f.focus({preventScroll:true})}
 function show(){const ps=D.sections[sec].pages;idx=(idx+ps.length)%ps.length;big.src=ps[idx].img;
 $('#cap').textContent=label(ps[idx],idx);$('#num').textContent=`${idx+1} / ${ps.length}`;
