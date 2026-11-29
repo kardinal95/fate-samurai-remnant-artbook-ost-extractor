@@ -37,14 +37,14 @@ def no_audio_tools(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
     """Replace stream probing, tagging and ffmpeg; return the list of render calls."""
     rendered: list[tuple[Any, ...]] = []
 
-    def render(ffmpeg: str, src: Path, dst: Path, *args: Any) -> None:
+    def render(exe: str, src: Path, dst: Path, *args: Any) -> None:
         rendered.append(args)
         dst.write_bytes(b"x")
 
-    monkeypatch.setattr(ost, "_stream_info", lambda data: (48000, 100.0))
-    monkeypatch.setattr(ost, "_tag", lambda *a: None)
-    monkeypatch.setattr(ost, "_ffmpeg", lambda: "ffmpeg")
-    monkeypatch.setattr(ost, "_render", render)
+    monkeypatch.setattr(ost.ffmpeg, "stream_info", lambda data: (48000, 100.0))
+    monkeypatch.setattr(ost.tags, "write", lambda *a: None)
+    monkeypatch.setattr(ost.ffmpeg, "find", lambda: "ffmpeg")
+    monkeypatch.setattr(ost.ffmpeg, "render", render)
     return rendered
 
 

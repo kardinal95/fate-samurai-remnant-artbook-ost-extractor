@@ -50,20 +50,20 @@ def test_render_builds_the_loop_filter_and_wraps_ffmpeg_errors(
 
     monkeypatch.setattr(subprocess, "run", run)
     src, dst = tmp_path / "in.ogg", tmp_path / "out.flac"
-    ost._render("ffmpeg", src, dst, ost.Format.FLAC, loop_start=2.0, length=10.0, passes=2, fade=5.0)
+    ost.ffmpeg.render("ffmpeg", src, dst, ost.Format.FLAC, loop_start=2.0, length=10.0, passes=2, fade=5.0)
     graph = calls[0][calls[0].index("-filter_complex") + 1]
     assert "atrim=start=2.000000" in graph and "concat=n=2" in graph
     assert "afade=t=out:st=13.000000:d=5.000000" in graph  # 10 s + one 8 s loop body, minus the fade
     assert calls[0][-1] == str(dst)
     with pytest.raises(ExportError, match="out.flac"):
-        ost._render("ffmpeg", src, dst, ost.Format.MP3, 0.0, 10.0, 1, 0.0)
+        ost.ffmpeg.render("ffmpeg", src, dst, ost.Format.MP3, 0.0, 10.0, 1, 0.0)
 
 
 def test_mp3_tags_are_written_as_id3(tmp_path: Path) -> None:
     path = tmp_path / "track.mp3"
     path.write_bytes(b"\0" * 128)
     cover = ost.cover_from_page(g1t.decode(texture(0x59, RED_BC1)), size=16)
-    ost._tag(path, ost.Format.MP3, _track(tmp_path), ost.load_album(), cover)
+    ost.tags.write(path, ost.Format.MP3, _track(tmp_path), ost.load_album(), cover)
     tags = ID3(path)
     assert tags["TIT2"].text == ["Title"]
     assert tags["TCOM"].text == ["Artist"]  # composer is the artist without the featured singer

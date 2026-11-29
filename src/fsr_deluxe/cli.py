@@ -21,7 +21,6 @@ from .errors import ExportError, FsrError, GameNotFound
 from .formats.gametext import Lang, music_titles
 from .install import ENV_VAR, Install, describe, find_game_dir, open_install
 
-COVER_PAGE = "stl_01_ArtWorks_000"  # key art used as the default album cover
 DEFAULT_OUT = Path("output")
 
 # soft_wrap: long paths and titles are never broken across lines.
@@ -154,16 +153,17 @@ def export_artbook(
 
 
 def _cover(inst: Install, cover: Path | None, no_cover: bool) -> bytes | None:
+    """The cover art to embed: ``--cover``, else the album's default, unless ``--no-cover``."""
     if no_cover:
         return None
-    if cover:
-        try:
-            with Image.open(cover) as im:
-                return ost.cover_from_page(im)
-        except OSError as e:  # includes PIL.UnidentifiedImageError
-            raise typer.BadParameter(f"{cover} is not a readable image.", param_hint="--cover") from e
-    page = next((p for p in artbook.scan_pages(inst.require_artbook()) if p.name == COVER_PAGE), None)
-    return ost.cover_from_page(page.image()) if page else None
+    if not cover:
+        im = ost.default_cover(inst)
+        return ost.cover_from_page(im) if im else None
+    try:
+        with Image.open(cover) as im:
+            return ost.cover_from_page(im)
+    except OSError as e:  # includes PIL.UnidentifiedImageError
+        raise typer.BadParameter(f"{cover} is not a readable image.", param_hint="--cover") from e
 
 
 @app.command("ost")

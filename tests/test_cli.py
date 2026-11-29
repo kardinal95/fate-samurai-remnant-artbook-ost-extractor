@@ -69,7 +69,7 @@ def test_ost_uses_a_given_cover_and_falls_back_to_japanese_titles(
     assert result.exit_code == 0, result.output
     album = out / "Fate Samurai Remnant OST"
     first = ost.load_album()["tracks"][0]
-    assert [p.name for p in (album / "Disc 1").iterdir()] == [f"01 {ost._safe(first['title_ja'])}.ogg"]
+    assert [p.name for p in (album / "Disc 1").iterdir()] == [f"01 {ost.writer.safe_name(first['title_ja'])}.ogg"]
     with Image.open(album / "cover.jpg") as cover:
         assert cover.getpixel((500, 500)) == pytest.approx((0, 0, 254), abs=2)
 
