@@ -8,7 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from fakes import OPAQUE_BC3, RED_BC1, g1t, idrk, sprite, write_stream, write_titles
-from fsr_deluxe import install, ost
+from fsr_deluxe import layout, ost
 from fsr_deluxe.fdata import TYPE_G1T, TYPE_SPRITE
 
 
@@ -16,10 +16,9 @@ from fsr_deluxe.fdata import TYPE_G1T, TYPE_SPRITE
 def fake_game(tmp_path: Path) -> Path:
     """A game folder with the artbook DLC (3 pages, 1 background), cue bgm004 and the title tables."""
     game = tmp_path / "game"
-    data = game / install.DATA_DIR
-    (data / "data").mkdir(parents=True)
-    archive_hash = int(install.ARTBOOK_4K.removesuffix(".fdata"), 16)
-    (data / "root.rdx").write_bytes(struct.pack("<HBBI", 0, install.ARTBOOK_GROUP, 0xFF, archive_hash))
+    (game / layout.STREAM_DIR).mkdir(parents=True)
+    archive_hash = int(layout.ARTBOOK_4K.stem, 16)
+    (game / layout.ROOT_RDX).write_bytes(struct.pack("<HBBI", 0, layout.ARTBOOK_GROUP, 0xFF, archive_hash))
     pages = [
         (g1t(0x59, RED_BC1, 6), "stl_01_ArtWorks_000"),
         (g1t(0x59, RED_BC1, 6), "stl_02_Characters_0000_01"),
@@ -27,8 +26,8 @@ def fake_game(tmp_path: Path) -> Path:
         (g1t(0x5B, OPAQUE_BC3, 6), "stl_artbook_bg_01"),
     ]
     body = b"".join(idrk(TYPE_G1T, tex) + idrk(TYPE_SPRITE, sprite(name)) for tex, name in pages)
-    (data / install.ARTBOOK_4K).write_bytes(b"PDRK0000" + b"\0" * 8 + body)
-    write_stream(data / "data" / install.BGM_STREAMS[0], {"bgm004": 48000})  # album disc 1, track 1
+    (game / layout.ARTBOOK_4K).write_bytes(b"PDRK0000" + b"\0" * 8 + body)
+    write_stream(game / layout.BGM_STREAMS[0], {"bgm004": 48000})  # album disc 1, track 1
     write_titles(game)
     return game
 

@@ -3,7 +3,7 @@
 import struct
 from pathlib import Path
 
-from fsr_deluxe import gametext
+from fsr_deluxe import gametext, layout
 from fsr_deluxe.fdata import IDRK, kt_hash
 from fsr_deluxe.ktsr import STREAM_RECORD
 
@@ -54,6 +54,6 @@ def title_table(lang: str) -> bytes:
 
 
 def write_titles(game: Path, langs: tuple[str, ...] = gametext.LANGS) -> None:
-    archive = game / gametext.TEXT_ARCHIVE
+    archive = game / layout.TEXT_ARCHIVE
     archive.parent.mkdir(parents=True, exist_ok=True)
     archive.write_bytes(b"bgm_mv00\0" + b"".join(title_table(lang) for lang in langs))

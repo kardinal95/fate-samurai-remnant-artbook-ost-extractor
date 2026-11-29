@@ -31,6 +31,7 @@ from . import Progress
 from .errors import ExportError
 from .fdata import kt_hash
 from .gametext import Lang, music_titles
+from .install import Install
 from .ktsr import Sound, sounds
 
 
@@ -77,13 +78,11 @@ def _find_sounds(streams: list[Path]) -> dict[int, Sound]:
     return found
 
 
-def plan_tracks(
-    game_root: Path, streams: list[Path], lang: Lang = Lang.EN, extras: bool = False
-) -> tuple[list[Track], list[str]]:
+def plan_tracks(inst: Install, lang: Lang = Lang.EN, extras: bool = False) -> tuple[list[Track], list[str]]:
     """Resolve album tracks to game sounds and titles. Returns (tracks, warnings)."""
     album = load_album()
-    found = _find_sounds(streams)
-    titles = music_titles(game_root)
+    found = _find_sounds(inst.bgm_streams)
+    titles = music_titles(inst.text_archive) if inst.text_archive else {}
     table = titles.get(lang) or []
     warnings = []
     if not table:

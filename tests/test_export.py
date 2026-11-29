@@ -10,7 +10,7 @@ import pytest
 from mutagen.id3 import ID3
 
 from fakes import FAKE_OGG, RED_BC1, g1t, write_stream, write_titles
-from fsr_deluxe import artbook, gametext, install, ktsr, ost
+from fsr_deluxe import artbook, gametext, install, ktsr, layout, ost
 from fsr_deluxe.errors import ExportError
 from fsr_deluxe.fdata import read_rdx_groups
 
@@ -72,9 +72,9 @@ def test_mp3_tags_are_written_as_id3(tmp_path: Path) -> None:
 
 def test_find_game_dir_reads_steam_library_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     steam, library = tmp_path / "Steam", tmp_path / "Lib"
-    game = library / "steamapps" / "common" / install.GAME_FOLDER
-    (game / install.DATA_DIR).mkdir(parents=True)
-    (game / install.DATA_DIR / "root.rdx").write_bytes(b"")
+    game = library / "steamapps" / "common" / layout.GAME_FOLDER
+    (game / layout.DATA_DIR).mkdir(parents=True)
+    (game / layout.ROOT_RDX).write_bytes(b"")
     (steam / "steamapps").mkdir(parents=True)
     escaped = str(library).replace("\\", "\\\\")
     vdf = f'"libraryfolders"\n{{\n "0"\n {{\n  "path"\t\t"{escaped}"\n }}\n}}\n'
@@ -110,7 +110,7 @@ def test_decode_page_rejects_other_formats() -> None:
 @pytest.mark.parametrize("count", [4, 5, 6])
 def test_music_titles_need_exactly_one_table_per_language(tmp_path: Path, count: int) -> None:
     write_titles(tmp_path, tuple(f"t{i}" for i in range(count)))
-    titles = gametext.music_titles(tmp_path)
+    titles = gametext.music_titles(tmp_path / layout.TEXT_ARCHIVE)
     if count == len(gametext.LANGS):
         assert list(titles) == list(gametext.LANGS)
         assert titles["en"][1] == "t1 1"
@@ -119,7 +119,7 @@ def test_music_titles_need_exactly_one_table_per_language(tmp_path: Path, count:
 
 
 def test_export_pdf_writes_one_page_per_book_page(fake_game: Path, tmp_path: Path) -> None:
-    pages = artbook.scan_pages(fake_game / install.DATA_DIR / install.ARTBOOK_4K)
+    pages = artbook.scan_pages(fake_game / layout.ARTBOOK_4K)
     out = artbook.export_pdf(pages, tmp_path / "book.pdf")
     with pikepdf.open(out) as pdf:
         assert len(pdf.pages) == 3  # the background is not a book page

@@ -114,7 +114,7 @@ def info(game: GameOpt = None) -> None:
     """Detect the DLC and show what can be exported."""
     inst = _install(game)
     console.print(escape(describe(inst)))
-    titles = music_titles(inst.root)
+    titles = music_titles(inst.text_archive) if inst.text_archive else {}
     console.print("Music titles in game text: " + (", ".join(titles) if titles else "not found"))
     if inst.artbook_archive:
         pages = artbook.scan_pages(inst.artbook_archive)
@@ -122,7 +122,7 @@ def info(game: GameOpt = None) -> None:
         counts = ", ".join(f"{section}: {n}" for section, n in Counter(p.section for p in book).items())
         console.print(f"Artbook pages: {len(book)} ({counts}), {len(pages) - len(book)} backgrounds")
     if inst.bgm_streams:
-        tracks, warnings = ost.plan_tracks(inst.root, inst.bgm_streams)
+        tracks, warnings = ost.plan_tracks(inst)
         console.print(f"Soundtrack tracks resolved: {len(tracks)}/{len(ost.load_album()['tracks'])}")
         for w in warnings:
             console.print(f"  [yellow]warning:[/] {escape(w)}")
@@ -194,7 +194,7 @@ def export_ost(
     # The music is base-game data, but the album is what this DLC sells: export it only for owners.
     inst.require_artbook()
     dest = _out_dir(out, inst.root)
-    tracks, warnings = ost.plan_tracks(inst.root, inst.bgm_streams, lang, extras)
+    tracks, warnings = ost.plan_tracks(inst, lang, extras)
     for w in warnings:
         console.print(f"[yellow]warning:[/] {escape(w)}")
     if not tracks:
