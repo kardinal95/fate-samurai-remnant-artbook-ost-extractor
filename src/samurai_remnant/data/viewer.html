@@ -1,71 +1,350 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{TITLE}}</title>
-<style>
-:root{--gold:#d8b46a;--ink:#f3ead8;--dim:#a89c86;--panel:rgba(10,14,24,.72)}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:#05070c;color:var(--ink);
-font-family:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",Georgia,serif;overflow:hidden}
-#bg{position:fixed;inset:0;background:#05070c center/cover no-repeat;filter:brightness(.45) saturate(.9);transition:background-image .6s}
-#vignette{position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.75))}
-header{position:fixed;top:0;left:0;right:0;height:84px;display:flex;align-items:flex-end;gap:28px;padding:0 56px 14px;
-background:linear-gradient(#000c,#0000);z-index:2}
-header h1{margin:0 24px 0 0;font-size:22px;font-weight:600;letter-spacing:.12em;color:var(--gold)}
-header h1 small{display:block;font-size:11px;letter-spacing:.3em;color:var(--dim);font-weight:400}
-.tab{margin-right:22px;background:none;border:0;color:var(--dim);font:inherit;font-size:17px;letter-spacing:.12em;padding:6px 2px;cursor:pointer;border-bottom:2px solid transparent}
-.tab.on{color:var(--ink);border-color:var(--gold)}
-.tab:hover{color:var(--ink)}
-main{position:fixed;top:96px;bottom:56px;left:0;right:0;overflow-y:auto;padding:18px 56px 40px;z-index:1}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
-.th{position:relative;aspect-ratio:16/9;background:var(--panel);border:1px solid #ffffff1a;cursor:pointer;overflow:hidden;padding:0}
-.th img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
-.th:hover img,.th:focus img{transform:scale(1.05)}
-.th:focus,.th:hover{outline:2px solid var(--gold);outline-offset:2px}
-.th span{position:absolute;left:0;right:0;bottom:0;padding:14px 10px 6px;text-align:left;font-size:12px;color:var(--ink);background:linear-gradient(#0000,#000d);letter-spacing:.08em}
-footer{position:fixed;bottom:0;left:0;right:0;height:48px;display:flex;align-items:center;justify-content:flex-end;gap:28px;
-padding:0 56px;background:linear-gradient(#0000,#000c);color:var(--dim);font-size:13px;letter-spacing:.08em;z-index:2}
-kbd{display:inline-block;min-width:22px;padding:1px 6px;margin-right:6px;border:1px solid var(--dim);border-radius:4px;color:var(--ink);font:12px system-ui;text-align:center}
-#view{position:fixed;inset:0;background:#000;display:none;z-index:5;align-items:center;justify-content:center}
-#view.on{display:flex}
-#view img{max-width:100vw;max-height:100vh;object-fit:contain;user-select:none;transition:opacity .15s}
-#view .bar{position:fixed;left:0;right:0;bottom:0;padding:10px 40px;display:flex;justify-content:space-between;
-background:linear-gradient(#0000,#000b);color:var(--dim);font-size:13px;letter-spacing:.08em;opacity:0;transition:opacity .3s}
-#view:hover .bar,#view.ui .bar{opacity:1}
-#view .nav{position:fixed;top:0;bottom:0;width:18vw;cursor:pointer}
-#view .prev{left:0}#view .next{right:0}
-#view.zoom img{max-width:none;max-height:none;cursor:zoom-out}
-#view.zoom{overflow:auto;display:block}
-</style></head><body>
-<div id="bg"></div><div id="vignette"></div>
-<header><h1>DIGITAL ARTBOOK<small>Fate/Samurai Remnant</small></h1><nav id="tabs"></nav></header>
-<main><div class="grid" id="grid"></div></main>
-<footer><span><kbd>Q</kbd><kbd>E</kbd>Category</span><span><kbd>Enter</kbd>View</span><span><kbd>←</kbd><kbd>→</kbd>Page</span><span><kbd>Z</kbd>Zoom</span><span><kbd>Esc</kbd>Back</span></footer>
-<div id="view"><img id="big" alt=""><div class="nav prev"></div><div class="nav next"></div>
-<div class="bar"><span id="cap"></span><span id="num"></span></div></div>
-<script>
-const D=/*DATA*/;let sec=0,idx=0;
-const $=s=>document.querySelector(s),tabs=$('#tabs'),grid=$('#grid'),view=$('#view'),big=$('#big');
-function bg(){if(D.backgrounds.length)$('#bg').style.backgroundImage=`url("${D.backgrounds[sec%D.backgrounds.length]}")`}
-function label(p,i){return `${D.sections[sec].title} ${String(i+1).padStart(3,'0')}`}
-function render(){tabs.innerHTML='';D.sections.forEach((s,i)=>{const b=document.createElement('button');b.className='tab'+(i==sec?' on':'');
-b.textContent=s.title;b.onclick=()=>{sec=i;render()};tabs.appendChild(b)});
-grid.innerHTML='';D.sections[sec].pages.forEach((p,i)=>{const b=document.createElement('button');b.className='th';
-const im=document.createElement('img');im.loading='lazy';im.alt='';im.src=p.thumb;
-const sp=document.createElement('span');sp.textContent=label(p,i);b.append(im,sp);b.onclick=()=>open(i);grid.appendChild(b)});bg();
-const f=grid.children[0];if(f&&!view.classList.contains('on'))f.focus({preventScroll:true})}
-function show(){const ps=D.sections[sec].pages;idx=(idx+ps.length)%ps.length;big.src=ps[idx].img;
-$('#cap').textContent=label(ps[idx],idx);$('#num').textContent=`${idx+1} / ${ps.length}`;
-[idx+1,idx-1].forEach(j=>{const p=ps[(j+ps.length)%ps.length];if(p)new Image().src=p.img})}
-function open(i){idx=i;view.classList.add('on','ui');show();setTimeout(()=>view.classList.remove('ui'),1500)}
-function close(){view.classList.remove('on','zoom');const t=grid.children[idx];if(t)t.focus()}
-$('.prev').onclick=()=>{idx--;show()};$('.next').onclick=()=>{idx++;show()};
-big.onclick=()=>view.classList.toggle('zoom');
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();
-if(view.classList.contains('on')){if(k=='arrowright'||k=='d'){idx++;show()}else if(k=='arrowleft'||k=='a'){idx--;show()}
-else if(k=='escape'||k=='backspace'){e.preventDefault();close()}else if(k=='z')view.classList.toggle('zoom');return}
-if(k=='q'||k=='e'){sec=(sec+(k=='e'?1:-1)+D.sections.length)%D.sections.length;render()}
-else if(k.startsWith('arrow')){const items=[...grid.children],cur=items.indexOf(document.activeElement);if(cur<0)return;
-const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-const d={arrowright:1,arrowleft:-1,arrowdown:cols,arrowup:-cols}[k];const n=items[cur+d];if(n){e.preventDefault();n.focus()}}});
-render();
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <style>
+    :root {
+      --gold: #d8b46a;
+      --ink: #f3ead8;
+      --dim: #a89c86;
+      --panel: rgba(10, 14, 24, .72);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #05070c;
+      color: var(--ink);
+      font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", Georgia, serif;
+      overflow: hidden;
+    }
+
+    #bg {
+      position: fixed;
+      inset: 0;
+      background: #05070c center/cover no-repeat;
+      filter: brightness(.45) saturate(.9);
+      transition: background-image .6s;
+    }
+
+    #vignette {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, .75));
+    }
+
+    /* Top bar: title and section tabs */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 84px;
+      display: flex;
+      align-items: flex-end;
+      gap: 28px;
+      padding: 0 56px 14px;
+      background: linear-gradient(#000c, #0000);
+      z-index: 2;
+    }
+
+    header h1 {
+      margin: 0 24px 0 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      color: var(--gold);
+    }
+
+    header h1 small {
+      display: block;
+      font-size: 11px;
+      letter-spacing: .3em;
+      color: var(--dim);
+      font-weight: 400;
+    }
+
+    .tab {
+      margin-right: 22px;
+      background: none;
+      border: 0;
+      color: var(--dim);
+      font: inherit;
+      font-size: 17px;
+      letter-spacing: .12em;
+      padding: 6px 2px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab.on { color: var(--ink); border-color: var(--gold); }
+    .tab:hover { color: var(--ink); }
+
+    /* Thumbnail grid */
+    main {
+      position: fixed;
+      top: 96px;
+      bottom: 56px;
+      left: 0;
+      right: 0;
+      overflow-y: auto;
+      padding: 18px 56px 40px;
+      z-index: 1;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 18px;
+    }
+
+    .th {
+      position: relative;
+      aspect-ratio: 16/9;
+      background: var(--panel);
+      border: 1px solid #ffffff1a;
+      cursor: pointer;
+      overflow: hidden;
+      padding: 0;
+    }
+
+    .th img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform .25s;
+    }
+
+    .th:hover img, .th:focus img { transform: scale(1.05); }
+    .th:focus, .th:hover { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .th span {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 14px 10px 6px;
+      text-align: left;
+      font-size: 12px;
+      color: var(--ink);
+      background: linear-gradient(#0000, #000d);
+      letter-spacing: .08em;
+    }
+
+    /* Bottom bar: key hints */
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 28px;
+      padding: 0 56px;
+      background: linear-gradient(#0000, #000c);
+      color: var(--dim);
+      font-size: 13px;
+      letter-spacing: .08em;
+      z-index: 2;
+    }
+
+    kbd {
+      display: inline-block;
+      min-width: 22px;
+      padding: 1px 6px;
+      margin-right: 6px;
+      border: 1px solid var(--dim);
+      border-radius: 4px;
+      color: var(--ink);
+      font: 12px system-ui;
+      text-align: center;
+    }
+
+    /* Full-screen page view */
+    #view {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: none;
+      z-index: 5;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #view.on { display: flex; }
+
+    #view img {
+      max-width: 100vw;
+      max-height: 100vh;
+      object-fit: contain;
+      user-select: none;
+      transition: opacity .15s;
+    }
+
+    #view .bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 40px;
+      display: flex;
+      justify-content: space-between;
+      background: linear-gradient(#0000, #000b);
+      color: var(--dim);
+      font-size: 13px;
+      letter-spacing: .08em;
+      opacity: 0;
+      transition: opacity .3s;
+    }
+
+    #view:hover .bar, #view.ui .bar { opacity: 1; }
+
+    #view .nav { position: fixed; top: 0; bottom: 0; width: 18vw; cursor: pointer; }
+    #view .prev { left: 0; }
+    #view .next { right: 0; }
+
+    #view.zoom img { max-width: none; max-height: none; cursor: zoom-out; }
+    #view.zoom { overflow: auto; display: block; }
+  </style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="vignette"></div>
+
+  <header>
+    <h1>DIGITAL ARTBOOK<small>Fate/Samurai Remnant</small></h1>
+    <nav id="tabs"></nav>
+  </header>
+
+  <main><div class="grid" id="grid"></div></main>
+
+  <footer>
+    <span><kbd>Q</kbd><kbd>E</kbd>Category</span>
+    <span><kbd>Enter</kbd>View</span>
+    <span><kbd>←</kbd><kbd>→</kbd>Page</span>
+    <span><kbd>Z</kbd>Zoom</span>
+    <span><kbd>Esc</kbd>Back</span>
+  </footer>
+
+  <div id="view">
+    <img id="big" alt="">
+    <div class="nav prev"></div>
+    <div class="nav next"></div>
+    <div class="bar"><span id="cap"></span><span id="num"></span></div>
+  </div>
+
+  <script>
+    // Filled in by artbook.export_html: {sections: [{key, title, pages: [{name, img, thumb}]}], backgrounds: [url]}
+    const D = /*DATA*/;
+    let sec = 0, idx = 0;  // current section and page
+
+    const $ = s => document.querySelector(s);
+    const tabs = $('#tabs'), grid = $('#grid'), view = $('#view'), big = $('#big');
+
+    function bg() {
+      if (D.backgrounds.length)
+        $('#bg').style.backgroundImage = `url("${D.backgrounds[sec % D.backgrounds.length]}")`;
+    }
+
+    function label(p, i) {
+      return `${D.sections[sec].title} ${String(i + 1).padStart(3, '0')}`;
+    }
+
+    // Rebuild the tabs and the thumbnail grid for the current section.
+    function render() {
+      tabs.innerHTML = '';
+      D.sections.forEach((s, i) => {
+        const b = document.createElement('button');
+        b.className = 'tab' + (i == sec ? ' on' : '');
+        b.textContent = s.title;
+        b.onclick = () => { sec = i; render(); };
+        tabs.appendChild(b);
+      });
+
+      grid.innerHTML = '';
+      D.sections[sec].pages.forEach((p, i) => {
+        const b = document.createElement('button');
+        b.className = 'th';
+        const im = document.createElement('img');
+        im.loading = 'lazy';
+        im.alt = '';
+        im.src = p.thumb;
+        const sp = document.createElement('span');
+        sp.textContent = label(p, i);
+        b.append(im, sp);
+        b.onclick = () => open(i);
+        grid.appendChild(b);
+      });
+      bg();
+
+      const f = grid.children[0];
+      if (f && !view.classList.contains('on')) f.focus({ preventScroll: true });
+    }
+
+    // Show page idx (wrapping around) and preload its neighbours.
+    function show() {
+      const ps = D.sections[sec].pages;
+      idx = (idx + ps.length) % ps.length;
+      big.src = ps[idx].img;
+      $('#cap').textContent = label(ps[idx], idx);
+      $('#num').textContent = `${idx + 1} / ${ps.length}`;
+      [idx + 1, idx - 1].forEach(j => {
+        const p = ps[(j + ps.length) % ps.length];
+        if (p) new Image().src = p.img;
+      });
+    }
+
+    function open(i) {
+      idx = i;
+      view.classList.add('on', 'ui');
+      show();
+      setTimeout(() => view.classList.remove('ui'), 1500);
+    }
+
+    function close() {
+      view.classList.remove('on', 'zoom');
+      const t = grid.children[idx];
+      if (t) t.focus();
+    }
+
+    $('.prev').onclick = () => { idx--; show(); };
+    $('.next').onclick = () => { idx++; show(); };
+    big.onclick = () => view.classList.toggle('zoom');
+
+    addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+
+      // Page view: A/D or arrows turn pages, Esc/Backspace goes back, Z zooms.
+      if (view.classList.contains('on')) {
+        if (k == 'arrowright' || k == 'd') { idx++; show(); }
+        else if (k == 'arrowleft' || k == 'a') { idx--; show(); }
+        else if (k == 'escape' || k == 'backspace') { e.preventDefault(); close(); }
+        else if (k == 'z') view.classList.toggle('zoom');
+        return;
+      }
+
+      // Grid: Q/E switch sections, arrows move the focus between thumbnails.
+      if (k == 'q' || k == 'e') {
+        sec = (sec + (k == 'e' ? 1 : -1) + D.sections.length) % D.sections.length;
+        render();
+      } else if (k.startsWith('arrow')) {
+        const items = [...grid.children], cur = items.indexOf(document.activeElement);
+        if (cur < 0) return;
+        const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+        const d = { arrowright: 1, arrowleft: -1, arrowdown: cols, arrowup: -cols }[k];
+        const n = items[cur + d];
+        if (n) { e.preventDefault(); n.focus(); }
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
