@@ -74,7 +74,10 @@ The tests use small synthetic game files, so they need no game install.
 uv sync                   # dev tools, including tox and tox-uv
 uv run tox                # every check below
 uv run tox -e tests       # one check; arguments after -- go to pytest or ruff
+git config core.hooksPath .githooks   # once per clone: run lint, mypy and tests before each commit
 ```
+
+The pre-commit hook checks the working tree, not only the staged changes; `git commit --no-verify` skips it.
 
 | tox env | What it runs |
 |---|---|

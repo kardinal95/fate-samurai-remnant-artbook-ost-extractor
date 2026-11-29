@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs before every commit; enable once per clone with: git config core.hooksPath .githooks
+# Checks the working tree, not only the staged changes. Skip with: git commit --no-verify
+exec uv run tox run-parallel -e lint,mypy,tests
