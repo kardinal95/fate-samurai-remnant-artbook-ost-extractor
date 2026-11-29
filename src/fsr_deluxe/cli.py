@@ -18,7 +18,7 @@ from typer.core import TyperGroup
 
 from . import Progress, __version__, artbook, ost
 from .errors import ExportError, FsrError, GameNotFound
-from .gametext import Lang, music_titles
+from .formats.gametext import Lang, music_titles
 from .install import ENV_VAR, Install, describe, find_game_dir, open_install
 
 COVER_PAGE = "stl_01_ArtWorks_000"  # key art used as the default album cover

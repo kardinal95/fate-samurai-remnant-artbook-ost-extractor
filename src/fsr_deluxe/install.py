@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .errors import DlcMissing, GameNotFound
-from .fdata import read_rdx_groups
+from .formats.fdata import read_rdx_groups
 from .layout import (
     ARTBOOK_2K,
     ARTBOOK_4K,

@@ -9,10 +9,11 @@ import pikepdf
 import pytest
 from mutagen.id3 import ID3
 
-from fakes import FAKE_OGG, RED_BC1, g1t, write_stream, write_titles
-from fsr_deluxe import artbook, gametext, install, ktsr, layout, ost
+from fakes import FAKE_OGG, RED_BC1, texture, write_stream, write_titles
+from fsr_deluxe import artbook, install, layout, ost
 from fsr_deluxe.errors import ExportError
-from fsr_deluxe.fdata import read_rdx_groups
+from fsr_deluxe.formats import g1t, gametext, ktsr
+from fsr_deluxe.formats.fdata import read_rdx_groups
 
 
 def _track(tmp_path: Path, loop_start: int = 0, number: int = 1) -> ost.Track:
@@ -61,7 +62,7 @@ def test_render_builds_the_loop_filter_and_wraps_ffmpeg_errors(
 def test_mp3_tags_are_written_as_id3(tmp_path: Path) -> None:
     path = tmp_path / "track.mp3"
     path.write_bytes(b"\0" * 128)
-    cover = ost.cover_from_page(artbook.decode_page(g1t(0x59, RED_BC1), (1.0, 0.5)), size=16)
+    cover = ost.cover_from_page(g1t.decode(texture(0x59, RED_BC1)), size=16)
     ost._tag(path, ost.Format.MP3, _track(tmp_path), ost.load_album(), cover)
     tags = ID3(path)
     assert tags["TIT2"].text == ["Title"]
@@ -94,17 +95,17 @@ def test_ktsr_sound_is_found_and_unscrambled(tmp_path: Path) -> None:
     assert sound.ogg() == FAKE_OGG
 
 
-def test_decode_page_crops_a_bc1_texture() -> None:
-    im = artbook.decode_page(g1t(0x59, RED_BC1), (0.5, 1.0))
+def test_decode_and_crop_a_bc1_texture() -> None:
+    im = g1t.Sprite("page", (0.5, 1.0)).crop(g1t.decode(texture(0x59, RED_BC1)))
     assert im.size == (4, 8) and im.mode == "RGB"
     assert im.getpixel((0, 0)) == (255, 0, 0)
 
 
-def test_decode_page_rejects_other_formats() -> None:
+def test_decode_rejects_other_formats() -> None:
     with pytest.raises(ValueError, match="not a G1T"):
-        artbook.decode_page(b"DDS " + b"\0" * 60, (1.0, 1.0))
+        g1t.decode(b"DDS " + b"\0" * 60)
     with pytest.raises(ValueError, match="0x01"):
-        artbook.decode_page(g1t(0x01, RED_BC1), (1.0, 1.0))
+        g1t.decode(texture(0x01, RED_BC1))
 
 
 @pytest.mark.parametrize("count", [4, 5, 6])

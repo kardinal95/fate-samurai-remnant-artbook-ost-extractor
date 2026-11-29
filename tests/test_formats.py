@@ -3,7 +3,8 @@ import struct
 import zlib
 from importlib import resources
 
-from fsr_deluxe.fdata import inflate, kt_hash
+from fsr_deluxe.formats.fdata import inflate
+from fsr_deluxe.formats.ktsr import kt_hash
 
 
 def test_kt_hash_matches_game_cue_ids() -> None:

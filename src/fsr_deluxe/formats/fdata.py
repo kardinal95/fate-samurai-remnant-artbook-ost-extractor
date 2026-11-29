@@ -79,17 +79,6 @@ def inflate(raw: bytes, usize: int) -> bytes:
     return bytes(out[:usize])
 
 
-def kt_hash(name: str) -> int:
-    """Case-insensitive KT name hash (``bgm001`` -> 0x74D17869)."""
-    s = name.lower()
-    h = ord(s[0]) * 31
-    p = 31
-    for c in s[1:]:
-        p *= 31
-        h += ord(c) * p
-    return h & 0xFFFFFFFF
-
-
 def read_rdx_groups(rdx: Path) -> dict[str, int]:
     """Map ``0x%08x.fdata`` file names to their content group (0xFF = base game)."""
     data = rdx.read_bytes()

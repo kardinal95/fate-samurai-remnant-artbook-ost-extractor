@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
-from fakes import OPAQUE_BC3, RED_BC1, g1t, idrk, sprite, write_stream, write_titles
+from fakes import OPAQUE_BC3, RED_BC1, idrk, sprite, texture, write_stream, write_titles
 from fsr_deluxe import layout, ost
-from fsr_deluxe.fdata import TYPE_G1T, TYPE_SPRITE
+from fsr_deluxe.formats.fdata import TYPE_G1T, TYPE_SPRITE
 
 
 @pytest.fixture
@@ -20,10 +20,10 @@ def fake_game(tmp_path: Path) -> Path:
     archive_hash = int(layout.ARTBOOK_4K.stem, 16)
     (game / layout.ROOT_RDX).write_bytes(struct.pack("<HBBI", 0, layout.ARTBOOK_GROUP, 0xFF, archive_hash))
     pages = [
-        (g1t(0x59, RED_BC1, 6), "stl_01_ArtWorks_000"),
-        (g1t(0x59, RED_BC1, 6), "stl_02_Characters_0000_01"),
-        (g1t(0x59, RED_BC1, 6), "stl_04_World_000"),
-        (g1t(0x5B, OPAQUE_BC3, 6), "stl_artbook_bg_01"),
+        (texture(0x59, RED_BC1, 6), "stl_01_ArtWorks_000"),
+        (texture(0x59, RED_BC1, 6), "stl_02_Characters_0000_01"),
+        (texture(0x59, RED_BC1, 6), "stl_04_World_000"),
+        (texture(0x5B, OPAQUE_BC3, 6), "stl_artbook_bg_01"),
     ]
     body = b"".join(idrk(TYPE_G1T, tex) + idrk(TYPE_SPRITE, sprite(name)) for tex, name in pages)
     (game / layout.ARTBOOK_4K).write_bytes(b"PDRK0000" + b"\0" * 8 + body)

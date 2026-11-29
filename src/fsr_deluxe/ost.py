@@ -29,10 +29,9 @@ from PIL import Image
 
 from . import Progress
 from .errors import ExportError
-from .fdata import kt_hash
-from .gametext import Lang, music_titles
+from .formats.gametext import Lang, music_titles
+from .formats.ktsr import Sound, kt_hash, sounds
 from .install import Install
-from .ktsr import Sound, sounds
 
 
 class Format(StrEnum):

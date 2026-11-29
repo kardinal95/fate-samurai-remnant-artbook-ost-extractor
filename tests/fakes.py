@@ -3,16 +3,17 @@
 import struct
 from pathlib import Path
 
-from fsr_deluxe import gametext, layout
-from fsr_deluxe.fdata import IDRK, kt_hash
-from fsr_deluxe.ktsr import STREAM_RECORD
+from fsr_deluxe import layout
+from fsr_deluxe.formats import gametext
+from fsr_deluxe.formats.fdata import IDRK
+from fsr_deluxe.formats.ktsr import STREAM_RECORD, kt_hash
 
 RED_BC1 = struct.pack("<HHI", 0xF800, 0xF800, 0)  # 4x4 block, both endpoints pure red
 OPAQUE_BC3 = b"\xff\xff" + b"\0" * 6 + RED_BC1  # BC3 = alpha block + BC1 colour block
 FAKE_OGG = b"OggS" + bytes(range(4, 250)) * 2
 
 
-def g1t(fmt: int, block: bytes, size_log2: int = 3) -> bytes:
+def texture(fmt: int, block: bytes, size_log2: int = 3) -> bytes:
     """A one-texture G1T (v0600) of 2**size_log2 square pixels filled with ``block``."""
     header = bytes([0x00, fmt, size_log2 << 4 | size_log2, 0, 0, 0, 0, 0])
     blocks = (1 << size_log2) // 4
