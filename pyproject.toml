@@ -1,6 +1,6 @@
 [project]
 name = "fate-samurai-remnant-artbook-ost-extractor"
-version = "0.1.0"
+version = "0.1.1"
 description = "Export the Fate/Samurai Remnant Digital Artbook & Soundtrack DLC from an installed copy of the game."
 readme = "README.md"
 license = "MIT"
@@ -11,6 +11,9 @@ classifiers = ["Development Status :: 4 - Beta"]
 # their API in any release, are capped; capping Pillow would force source builds on new Pythons.
 dependencies = [
     "img2pdf>=0.6.3,<1",
+    # Not used directly (img2pdf -> pikepdf -> lxml): 6.2.1 shipped without Windows wheels for
+    # Python 3.14+, so installs fell back to a source build that fails without libxml2.
+    "lxml!=6.2.1",
     "mutagen>=1.48",
     "pillow>=13.0",
     "rich>=15.0",

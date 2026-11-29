@@ -363,10 +363,11 @@ wheels = [
 
 [[package]]
 name = "fate-samurai-remnant-artbook-ost-extractor"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "." }
 dependencies = [
     { name = "img2pdf" },
+    { name = "lxml" },
     { name = "mutagen" },
     { name = "pillow" },
     { name = "rich" },
@@ -407,6 +408,7 @@ type = [
 [package.metadata]
 requires-dist = [
     { name = "img2pdf", specifier = ">=0.6.3,<1" },
+    { name = "lxml", specifier = "!=6.2.1" },
     { name = "mutagen", specifier = ">=1.48" },
     { name = "pillow", specifier = ">=13.0" },
     { name = "rich", specifier = ">=15.0" },
