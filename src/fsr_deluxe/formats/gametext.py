@@ -1,7 +1,7 @@
 """Music titles from the game's own text.
 
-The music-player titles live in ``ebc8c781/170b1e1e.bin`` (an ``ARCH`` archive that
-stores UI text uncompressed). Each language has a table of 160 strings indexed by
+The music-player titles live in an ``ARCH`` archive that stores UI text uncompressed
+(``layout.TEXT_ARCHIVE``). Each language has a table of 160 strings indexed by
 cue number (index 1 = ``bgm001``)::
 
     u32 count (=160), u32 size, u32 0, u32 0,
@@ -17,7 +17,6 @@ import struct
 from enum import StrEnum
 from pathlib import Path
 
-TEXT_ARCHIVE = Path("ebc8c781") / "170b1e1e.bin"
 TABLE_SIZE = 160
 
 
@@ -59,12 +58,9 @@ def _parse(data: bytes, pos: int) -> list[str] | None:
     return out
 
 
-def music_titles(game_root: Path) -> dict[str, list[str]]:
+def music_titles(archive: Path) -> dict[str, list[str]]:
     """Return {lang: [title by cue index]}; empty unless exactly one table per language is found."""
-    path = game_root / TEXT_ARCHIVE
-    if not path.is_file():
-        return {}
-    data = path.read_bytes()
+    data = archive.read_bytes()
     anchor = data.find(_ANCHOR)
     if anchor < 0:
         return {}

@@ -8,7 +8,7 @@ from PIL import Image
 from typer.testing import CliRunner
 
 from fakes import FAKE_OGG
-from fsr_deluxe import __version__, cli, install, ost
+from fsr_deluxe import __version__, cli, layout, ost
 
 
 def test_info_reports_what_can_be_exported(fake_game: Path, runner: CliRunner) -> None:
@@ -61,7 +61,7 @@ def test_ost_writes_tracks_cover_and_playlist(
 def test_ost_uses_a_given_cover_and_falls_back_to_japanese_titles(
     fake_game: Path, tmp_path: Path, runner: CliRunner, no_audio_tools: list[tuple[Any, ...]]
 ) -> None:
-    (fake_game / "ebc8c781" / "170b1e1e.bin").unlink()
+    (fake_game / layout.TEXT_ARCHIVE).unlink()
     Image.new("RGB", (40, 20), "blue").save(tmp_path / "art.png")
     out = tmp_path / "out"
     args = ["ost", "--game", str(fake_game), "--out", str(out), "--cover", str(tmp_path / "art.png")]
@@ -69,7 +69,7 @@ def test_ost_uses_a_given_cover_and_falls_back_to_japanese_titles(
     assert result.exit_code == 0, result.output
     album = out / "Fate Samurai Remnant OST"
     first = ost.load_album()["tracks"][0]
-    assert [p.name for p in (album / "Disc 1").iterdir()] == [f"01 {ost._safe(first['title_ja'])}.ogg"]
+    assert [p.name for p in (album / "Disc 1").iterdir()] == [f"01 {ost.writer.safe_name(first['title_ja'])}.ogg"]
     with Image.open(album / "cover.jpg") as cover:
         assert cover.getpixel((500, 500)) == pytest.approx((0, 0, 254), abs=2)
 
@@ -93,7 +93,7 @@ def test_a_missing_or_wrong_game_folder_exits_3(
 
 
 def test_exports_need_the_dlc_and_exit_4(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
-    (fake_game / install.DATA_DIR / install.ARTBOOK_4K).unlink()
+    (fake_game / layout.ARTBOOK_4K).unlink()
     for cmd in ("artbook", "ost"):
         result = runner.invoke(cli.app, [cmd, "--game", str(fake_game), "--out", str(tmp_path / "out")])
         assert result.exit_code == 4, cmd

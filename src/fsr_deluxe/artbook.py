@@ -5,7 +5,6 @@ from __future__ import annotations
 import html
 import json
 import re
-import struct
 import tempfile
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -17,7 +16,8 @@ import img2pdf
 from PIL import Image
 
 from . import Progress
-from .fdata import TYPE_G1T, TYPE_SPRITE, Entry, entries
+from .formats import g1t
+from .formats.fdata import TYPE_G1T, TYPE_SPRITE, Entry, entries
 
 # Section prefix in the sprite name -> display title (as in the in-game menu).
 SECTIONS = {
@@ -38,10 +38,6 @@ class Format(StrEnum):
     JPG = "jpg"
 
 
-# G1T pixel format -> (BCn number for Pillow's "bcn" decoder, bytes per 4x4 block, output mode).
-_FORMATS = {0x59: (1, 8, "RGB"), 0x5B: (3, 16, "RGBA")}
-
-
 @dataclass
 class Page:
     """One artbook page or background; the image is decoded on demand."""
@@ -50,28 +46,10 @@ class Page:
     section: str  # key of SECTIONS, or "bg"
     order: tuple[int | str, ...]
     _tex: Entry
-    _rect: tuple[float, float]
+    _sprite: g1t.Sprite
 
     def image(self) -> Image.Image:
-        return decode_page(self._tex.read(), self._rect)
-
-
-def decode_page(g1t: bytes, rect: tuple[float, float]) -> Image.Image:
-    """Decode the first texture of a G1T (v0600) and crop it to the sprite rect."""
-    if g1t[:4] != b"GT1G":
-        raise ValueError("not a G1T texture")
-    table, = struct.unpack_from("<I", g1t, 12)
-    off = table + struct.unpack_from("<I", g1t, table)[0]
-    fmt, dims, ext = g1t[off + 1], g1t[off + 2], g1t[off + 7]
-    if fmt not in _FORMATS:
-        raise ValueError(f"unsupported G1T pixel format 0x{fmt:02x}")
-    bcn, block_bytes, mode = _FORMATS[fmt]
-    w, h = 1 << (dims & 15), 1 << (dims >> 4)
-    pix = off + 8 + (struct.unpack_from("<I", g1t, off + 8)[0] if ext else 0)
-    n = w * h * block_bytes // 16
-    im = Image.frombytes("RGBA", (w, h), g1t[pix : pix + n], "bcn", bcn)
-    u1, v1 = rect
-    return im.crop((0, 0, round(u1 * w), round(v1 * h))).convert(mode)
+        return self._sprite.crop(g1t.decode(self._tex.read()))
 
 
 def _order_key(name: str) -> tuple[int | str, ...]:
@@ -88,13 +66,11 @@ def scan_pages(archive: Path) -> list[Page]:
             continue
         if e.type != TYPE_SPRITE or pending is None:
             continue
-        rec = e.read()
         tex, pending = pending, None
-        count, = struct.unpack_from("<I", rec, 0)
-        if count != 1:
+        sprite = g1t.read_sprite(e.read())
+        if sprite is None:
             continue  # the 2K archive starts with a multi-sprite UI atlas
-        name = rec[4 : rec.index(b"\0", 4)].decode("ascii")
-        rect = struct.unpack_from("<ff", rec, 0x60)
+        name = sprite.name
         if name.startswith(BACKGROUND_PREFIX):
             section = "bg"
         else:
@@ -102,7 +78,7 @@ def scan_pages(archive: Path) -> list[Page]:
             if not m or m.group(1) not in SECTIONS:
                 continue
             section = m.group(1)
-        pages.append(Page(name, section, _order_key(name), tex, rect))
+        pages.append(Page(name, section, _order_key(name), tex, sprite))
     pages.sort(key=lambda p: p.order)
     return pages
 

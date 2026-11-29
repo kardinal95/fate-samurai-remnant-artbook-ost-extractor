@@ -1,8 +1,11 @@
 # File formats used by the extractor
 
 Measured on Fate/Samurai Remnant v1.3.2 (Steam), 2026-11-29. Offsets are little-endian.
+The file locations below are in [`layout.py`](../src/fsr_deluxe/layout.py); each section names its reader.
 
 ## Containers
+
+Reader: [`formats/fdata.py`](../src/fsr_deluxe/formats/fdata.py).
 
 - `b6e28c40\root.rdx`: 8-byte records `u16 index, u8 group, u8 0xFF, u32 hash`. The archive is
   `0x%08x.fdata`. Group `0xFF` = base game; group 2 = Digital Artbook & Soundtrack DLC.
@@ -13,6 +16,8 @@ Measured on Fate/Samurai Remnant v1.3.2 (Steam), 2026-11-29. Offsets are little-
 - `b6e28c40\data\*.file`: one IDRK entry each (type `0x0D34474D`), holding a KTSR stream.
 
 ## Artbook (group 2)
+
+Reader: [`formats/g1t.py`](../src/fsr_deluxe/formats/g1t.py) (textures and sprite records).
 
 - `0x8ac3603e.fdata`: per page a G1T entry (`0xAFBEC60C`, one 4096² texture) followed by a
   sprite record (`0xF20DE437`): `u32 count` (1), NUL-padded name from +4, `f32 u1, v1` at
@@ -26,6 +31,8 @@ Measured on Fate/Samurai Remnant v1.3.2 (Steam), 2026-11-29. Offsets are little-
   extension length follows and pixel data comes after it.
 
 ## Music
+
+Reader: [`formats/ktsr.py`](../src/fsr_deluxe/formats/ktsr.py).
 
 - The DLC has no audio. Its music player plays base-game cues `bgm001`–`bgm096`.
 - Sound ids are the engine name hash, case-insensitive:
@@ -43,6 +50,8 @@ Measured on Fate/Samurai Remnant v1.3.2 (Steam), 2026-11-29. Offsets are little-
   `0x8baaa1ce.fdata`) lists the 91 main cues; not needed for export.
 
 ## Music-player titles
+
+Reader: [`formats/gametext.py`](../src/fsr_deluxe/formats/gametext.py).
 
 - In `ebc8c781\170b1e1e.bin` (an `ARCH` archive of UI data; text is stored as plain UTF-8).
 - Five tables near the string `bgm_mv00`, in order ja, en, ko, zh-Hans, zh-Hant. Each:

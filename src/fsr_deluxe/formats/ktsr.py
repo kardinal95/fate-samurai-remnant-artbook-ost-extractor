@@ -42,6 +42,17 @@ class Sound:
         return bytes(data)
 
 
+def kt_hash(name: str) -> int:
+    """Case-insensitive KT name hash (``bgm001`` -> 0x74D17869)."""
+    s = name.lower()
+    h = ord(s[0]) * 31
+    p = 31
+    for c in s[1:]:
+        p *= 31
+        h += ord(c) * p
+    return h & 0xFFFFFFFF
+
+
 def sounds(path: Path) -> Iterator[Sound]:
     """Yield every KOVS sound in a KTSR stream file (nothing if it is not one)."""
     size = os.path.getsize(path)

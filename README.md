@@ -97,6 +97,38 @@ The pre-commit hook checks the working tree, not only the staged changes; `git c
 | `lint` | `ruff check` |
 | `security` | bandit and pip-audit (locked runtime dependencies); reports only, never fails the run |
 
+### Code layout
+
+```
+src/fsr_deluxe/
+  cli.py          the fsr-deluxe commands: options, progress bars, error messages
+  artbook.py      artbook pages: naming, book order, PDF / HTML viewer / image export
+  ost/            soundtrack export
+    album.py        tracklist (data/ost.json) matched to game sounds and titles; default cover
+    writer.py       export(): files, cover.jpg, playlist
+    ffmpeg.py       decoding and album-style loop rendering
+    tags.py         Vorbis comments, ID3 and cover art
+    format.py       the audio output formats
+  install.py      find the game (Steam libraries, FSR_GAME_DIR) and detect what is installed
+  layout.py       where files sit in the game folder
+  formats/        readers for the engine's files (see docs/FORMATS.md)
+    fdata.py        .fdata archives, IDRK entries, root.rdx
+    g1t.py          G1T textures and sprite records
+    ktsr.py         KTSR stream files, KOVS sounds, the name hash
+    gametext.py     music-title tables
+  errors.py       expected failures and their exit codes
+  data/           ost.json (album map), viewer.html (artbook viewer template)
+```
+
+Imports point downward: `cli` → `ost` → `artbook`, `install` → `layout`, `formats`; `formats/`
+and `layout.py` import nothing else from the package. Two rules keep it that way:
+
+- Readers in `formats/` take a file path or bytes and know nothing about the install or the DLC.
+- `layout.py` is the only place that knows where files sit in the game folder.
+
+Tests are one flat file per module (`test_ost.py` covers the `ost` package); `tests/fakes.py`
+builds the synthetic game files and `tests/conftest.py` the fake install.
+
 ## Licence
 
 The code is MIT-licensed (see [LICENSE](LICENSE)). It ships no game data; everything it
