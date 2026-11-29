@@ -46,7 +46,8 @@ def write_stream(path: Path, cues: dict[str, int], ogg: bytes = FAKE_OGG) -> Non
 def title_table(lang: str) -> bytes:
     """A 160-entry music-title table whose entry i reads ``"<lang> <i>"``."""
     strings = [f"{lang} {i}".encode() + b"\0" for i in range(gametext.TABLE_SIZE)]
-    offsets, pos = [], 16 + 4 * gametext.TABLE_SIZE
+    offsets: list[int] = []
+    pos = 16 + 4 * gametext.TABLE_SIZE
     for i, text in enumerate(strings):
         offsets.append(pos - (16 + 4 * i))  # each offset is relative to its own slot
         pos += len(text)
