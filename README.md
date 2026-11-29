@@ -15,19 +15,25 @@ Run it on your own install, for your own use.
 ## Usage
 
 Requires [uv](https://docs.astral.sh/uv/). `ffmpeg` on `PATH` is needed only for
-FLAC/MP3 output or album-style loop rendering. Run the commands from a clone of this
-repository.
+FLAC/MP3 output or album-style loop rendering.
+
+Run it with `uvx` from a clone of this repository. The package is named
+`fsr-deluxe-extractor` and its command is `fsr-deluxe`, so `--from` is needed:
+
+```powershell
+uvx --from . fsr-deluxe info                      # detect the DLC, count pages and tracks
+uvx --from . fsr-deluxe artbook --format pdf      # -> output\Fate Samurai Remnant - Digital Artbook.pdf
+uvx --from . fsr-deluxe artbook --format html     # -> output\artbook\index.html
+uvx --from . fsr-deluxe ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
+```
+
+`.` is the clone; from elsewhere, pass its path instead. `uvx` caches the build, so after
+pulling changes add `--refresh` once. To keep `fsr-deluxe` on your `PATH` instead, run
+`uv tool install .` (and `uv tool install --reinstall .` after updates).
 
 The game folder is found automatically: the Steam client's folder (from the Windows
 registry, or the standard install folders) and every library in its `libraryfolders.vdf`.
 If that fails, pass `--game DIR` or set `FSR_GAME_DIR`.
-
-```powershell
-uv run fsr-deluxe info                      # detect the DLC, count pages and tracks
-uv run fsr-deluxe artbook --format pdf      # -> output\Fate Samurai Remnant - Digital Artbook.pdf
-uv run fsr-deluxe artbook --format html     # -> output\artbook\index.html
-uv run fsr-deluxe ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
-```
 
 Common options (they go after the command; `fsr-deluxe COMMAND --help` lists them all):
 
