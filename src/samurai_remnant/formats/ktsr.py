@@ -19,6 +19,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..errors import BadArchive
+
 STREAM_RECORD = 0x15F4D409
 
 
@@ -38,7 +40,7 @@ class Sound:
         for i in range(min(0x100, len(data))):
             data[i] ^= i
         if data[:4] != b"OggS":
-            raise ValueError(f"{self.path.name}: sound {self.sound_id:08x} is not KOVS-wrapped Ogg")
+            raise BadArchive(f"{self.path.name}: sound {self.sound_id:08x} is not KOVS-wrapped Ogg")
         return bytes(data)
 
 

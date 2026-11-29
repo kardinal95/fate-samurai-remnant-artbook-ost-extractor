@@ -52,7 +52,10 @@ class Page:
     _sprite: g1t.Sprite
 
     def image(self) -> Image.Image:
-        return self._sprite.crop(g1t.decode(self._tex.read()))
+        try:
+            return self._sprite.crop(g1t.decode(self._tex.read()))
+        except BadArchive as e:
+            raise BadArchive(f"{self._tex.path.name}, page {self.name}: {e}") from None
 
 
 def _order_key(name: str) -> tuple[int | str, ...]:
@@ -73,7 +76,10 @@ def scan_pages(archive: Path) -> list[Page]:
         if e.type != TYPE_SPRITE or pending is None:
             continue
         tex, pending = pending, None
-        sprite = g1t.read_sprite(e.read())
+        try:
+            sprite = g1t.read_sprite(e.read())
+        except BadArchive as err:
+            raise BadArchive(f"{archive.name}: entry at 0x{e.offset:x}: {err}") from None
         if sprite is None:
             continue  # the 2K archive starts with a multi-sprite UI atlas
         name = sprite.name
