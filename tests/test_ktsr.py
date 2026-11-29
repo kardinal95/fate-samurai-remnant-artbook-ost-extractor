@@ -1,0 +1,17 @@
+from pathlib import Path
+
+from fakes import FAKE_OGG, write_stream
+from fsr_deluxe.formats import ktsr
+
+
+def test_kt_hash_matches_game_cue_ids() -> None:
+    assert ktsr.kt_hash("bgm001") == 0x74D17869
+    assert ktsr.kt_hash("BGM091") == 0x842D1600
+
+
+def test_sound_is_found_and_unscrambled(tmp_path: Path) -> None:
+    path = tmp_path / "stream.file"
+    write_stream(path, {"bgm001": 4800})
+    (sound,) = ktsr.sounds(path)
+    assert (sound.sound_id, sound.loop_start) == (0x74D17869, 4800)
+    assert sound.ogg() == FAKE_OGG
