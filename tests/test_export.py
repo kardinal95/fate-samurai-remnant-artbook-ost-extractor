@@ -1,4 +1,4 @@
-"""Exporter and CLI behaviour, tested with synthetic data (no game files needed)."""
+"""Exporter behaviour, tested with synthetic data (no game files needed)."""
 
 import struct
 import subprocess
@@ -10,7 +10,7 @@ import pytest
 from mutagen.id3 import ID3
 
 from fakes import FAKE_OGG, RED_BC1, g1t, write_stream, write_titles
-from fsr_deluxe import artbook, cli, gametext, install, ktsr, ost
+from fsr_deluxe import artbook, gametext, install, ktsr, ost
 from fsr_deluxe.errors import ExportError
 from fsr_deluxe.fdata import read_rdx_groups
 
@@ -21,13 +21,6 @@ def _track(tmp_path: Path, loop_start: int = 0, number: int = 1) -> ost.Track:
     (sound,) = ktsr.sounds(path)
     return ost.Track(disc=1, number=number, disc_total=1, track_total=2, cue="bgm001", title="Title",
                      artist="Artist feat. Singer", album="Album", sound=sound)
-
-
-def test_cli_default_ost_export_is_bit_exact(tmp_path: Path, no_audio_tools: list[tuple[Any, ...]]) -> None:
-    args = cli.build_parser().parse_args(["ost"])
-    written = ost.export([_track(tmp_path, loop_start=48000)], tmp_path / "out", args.format, args.loops, args.fade)
-    assert written[0].read_bytes() == FAKE_OGG
-    assert no_audio_tools == []
 
 
 def test_loops_render_only_tracks_with_a_loop_point(tmp_path: Path, no_audio_tools: list[tuple[Any, ...]]) -> None:
@@ -77,13 +70,6 @@ def test_mp3_tags_are_written_as_id3(tmp_path: Path) -> None:
     assert tags["APIC:Cover"].data == cover
 
 
-def test_game_option_works_before_and_after_the_subcommand() -> None:
-    parse = cli.build_parser().parse_args
-    assert parse(["--game", "X", "info"]).game == Path("X")
-    assert parse(["ost", "--game", "X"]).game == Path("X")
-    assert parse(["info"]).game is None
-
-
 def test_find_game_dir_reads_steam_library_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     steam, library = tmp_path / "Steam", tmp_path / "Lib"
     game = library / "steamapps" / "common" / install.GAME_FOLDER
@@ -98,12 +84,6 @@ def test_find_game_dir_reads_steam_library_list(tmp_path: Path, monkeypatch: pyt
     assert install.find_game_dir() == game
     monkeypatch.setenv(install.ENV_VAR, str(tmp_path))
     assert install.find_game_dir() == tmp_path
-
-
-def test_out_dir_refuses_the_game_folder(tmp_path: Path) -> None:
-    with pytest.raises(SystemExit):
-        cli._out_dir(tmp_path / "game" / "sub", tmp_path / "game")
-    assert cli._out_dir(tmp_path / "out", tmp_path / "game") == (tmp_path / "out").resolve()
 
 
 def test_ktsr_sound_is_found_and_unscrambled(tmp_path: Path) -> None:

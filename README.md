@@ -29,11 +29,11 @@ uv run fsr-deluxe artbook --format html     # -> output\artbook\index.html
 uv run fsr-deluxe ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
 ```
 
-Common options:
+Common options (they go after the command; `fsr-deluxe COMMAND --help` lists them all):
 
 | Option | Meaning |
 |---|---|
-| `--game DIR` | game folder (default: `FSR_GAME_DIR`, then the Steam libraries) |
+| `--game DIR` | game folder, on any command (default: `FSR_GAME_DIR`, then the Steam libraries) |
 | `--out DIR` | where `artbook` and `ost` write (default `output`) |
 | `artbook --format pdf\|html\|png\|jpg` | PDF, HTML viewer, or loose page images |
 | `artbook --quality 92` | JPEG quality of PDF/HTML/JPG pages |
@@ -41,7 +41,18 @@ Common options:
 | `ost --lang en\|ja\|ko\|zh-hans\|zh-hant` | title language, read from the game's own music-player text |
 | `ost --loops 2 --fade 10` | render looping tracks album-style: intro + loop × N, then fade. These tracks are re-encoded; tracks without a loop point are still copied bit-exact |
 | `ost --extras` | also export the in-game edit of the theme and one untitled cue |
-| `ost --cover FILE` / `--no-cover` | cover art override (default: the artbook's key art) |
+| `ost --cover FILE` / `--no-cover` | cover art override (default: the artbook's key art); not both at once |
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | done |
+| 1 | unexpected error (with a traceback) |
+| 2 | bad command line: unknown option, value out of range, `--out` inside the game folder, unreadable `--cover` |
+| 3 | game folder not found, or not a Fate/Samurai Remnant install |
+| 4 | the Digital Artbook & Soundtrack DLC is not installed |
+| 5 | export failed: ffmpeg missing or failing, no tracks found |
 
 ## How it works
 

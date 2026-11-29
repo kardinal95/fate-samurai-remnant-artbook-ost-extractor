@@ -10,10 +10,12 @@ dependencies = [
     "img2pdf>=0.6.3",
     "mutagen>=1.47",
     "pillow>=11.0",
+    "rich>=15.0.0",
+    "typer>=0.29.3",
 ]
 
 [project.scripts]
-fsr-deluxe = "fsr_deluxe.cli:main"
+fsr-deluxe = "fsr_deluxe.cli:app"
 
 [build-system]
 requires = ["hatchling"]

@@ -2,156 +2,210 @@
 
 from __future__ import annotations
 
-import argparse
-import sys
-import time
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Annotated, Any
 
+import typer
 from PIL import Image
+from rich import progress as rp
+from rich.console import Console
+from rich.markup import escape
+from rich.table import Column
+from typer.core import TyperGroup
 
 from . import Progress, __version__, artbook, ost
-from .errors import FsrError
+from .errors import ExportError, FsrError, GameNotFound
 from .gametext import Lang, music_titles
 from .install import ENV_VAR, Install, describe, find_game_dir, open_install
 
 COVER_PAGE = "stl_01_ArtWorks_000"  # key art used as the default album cover
+DEFAULT_OUT = Path("output")
+
+# soft_wrap: long paths and titles are never broken across lines.
+console = Console(soft_wrap=True)
+err_console = Console(stderr=True, soft_wrap=True)
 
 
-def _progress(label: str) -> Progress:
-    """A progress callback that rewrites one console line."""
-    start = time.monotonic()
+class _Group(TyperGroup):
+    """Turns the expected failures into a one-line message and their exit code."""
 
-    def show(i: int, n: int, name: str) -> None:
-        sys.stdout.write(f"\r{label} {i}/{n}  {name[:60]:<60}")
-        sys.stdout.flush()
-        if i == n:
-            print(f"\n{label}: done in {time.monotonic() - start:.0f}s")
-
-    return show
+    def invoke(self, ctx: Any) -> Any:
+        try:
+            return super().invoke(ctx)
+        except FsrError as e:
+            err_console.print(f"[red]error:[/] {escape(str(e))}")
+            raise typer.Exit(e.exit_code) from None
 
 
-def _out_dir(out: Path, game: Path) -> Path:
+app = typer.Typer(
+    cls=_Group,
+    no_args_is_help=True,
+    add_completion=False,
+    rich_markup_mode=None,
+    pretty_exceptions_show_locals=False,
+)
+
+GameOpt = Annotated[
+    Path | None,
+    typer.Option(help=f"Game folder (default: ${ENV_VAR}, then the Steam libraries).", show_default=False),
+]
+OutOpt = Annotated[Path, typer.Option(file_okay=False, help="Output folder.")]
+
+
+@contextmanager
+def _progress(label: str) -> Iterator[Progress]:
+    """A progress bar fed by the exporters' callback; it reaches 100 % only once the work is done."""
+    columns = (
+        rp.TextColumn("{task.description}"),
+        rp.BarColumn(),
+        rp.MofNCompleteColumn(),
+        rp.TimeElapsedColumn(),
+        rp.TimeRemainingColumn(),
+        rp.TextColumn("{task.fields[item]}", markup=False, table_column=Column(no_wrap=True, overflow="ellipsis")),
+    )
+    with rp.Progress(*columns, console=console) as bar:
+        task = bar.add_task(label, total=None, item="")
+
+        def update(index: int, total: int, name: str, /) -> None:
+            # Called before item ``index`` starts, so only the items before it are complete.
+            bar.update(task, total=total, completed=index - 1, item=name)
+
+        yield update
+        bar.update(task, completed=bar.tasks[0].total or 0, item="")
+
+
+def _install(game: Path | None) -> Install:
+    """The install at ``game``, or the one found automatically."""
+    root = game or find_game_dir()
+    if root is None:
+        raise GameNotFound(f"Could not find Fate/Samurai Remnant in the Steam libraries; "
+                           f"pass --game DIR or set {ENV_VAR}.")
+    return open_install(root)
+
+
+def _out_dir(path: Path, game: Path) -> Path:
     """Resolve the output folder, refusing anything inside the game folder."""
-    out = out.resolve()
-    if out.is_relative_to(game.resolve()):
-        raise SystemExit(f"Refusing to write into the game folder ({game}); choose another --out.")
-    return out
+    path = path.resolve()
+    if path.is_relative_to(game.resolve()):
+        raise typer.BadParameter(f"refusing to write into the game folder ({game}).", param_hint="--out")
+    return path
 
 
-def cmd_info(args: argparse.Namespace, inst: Install) -> None:
-    """Print what the install contains and what can be exported."""
-    print(describe(inst))
+def _version(value: bool) -> None:
+    if value:
+        console.print(__version__)
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(
+    version: Annotated[
+        bool, typer.Option("--version", callback=_version, is_eager=True, help="Show the version and exit.")
+    ] = False,
+) -> None:
+    """Export the Fate/Samurai Remnant Digital Artbook & Soundtrack DLC. Game files are only read."""
+
+
+@app.command()
+def info(game: GameOpt = None) -> None:
+    """Detect the DLC and show what can be exported."""
+    inst = _install(game)
+    console.print(escape(describe(inst)))
     titles = music_titles(inst.root)
-    print("Music titles in game text: " + (", ".join(titles) if titles else "not found"))
+    console.print("Music titles in game text: " + (", ".join(titles) if titles else "not found"))
     if inst.artbook_archive:
         pages = artbook.scan_pages(inst.artbook_archive)
         book = artbook.book_pages(pages)
         counts = ", ".join(f"{section}: {n}" for section, n in Counter(p.section for p in book).items())
-        print(f"Artbook pages: {len(book)} ({counts}), {len(pages) - len(book)} backgrounds")
+        console.print(f"Artbook pages: {len(book)} ({counts}), {len(pages) - len(book)} backgrounds")
     if inst.bgm_streams:
         tracks, warnings = ost.plan_tracks(inst.root, inst.bgm_streams)
-        print(f"Soundtrack tracks resolved: {len(tracks)}/{len(ost.load_album()['tracks'])}")
+        console.print(f"Soundtrack tracks resolved: {len(tracks)}/{len(ost.load_album()['tracks'])}")
         for w in warnings:
-            print("  warning:", w)
+            console.print(f"  [yellow]warning:[/] {escape(w)}")
 
 
-def cmd_artbook(args: argparse.Namespace, inst: Install) -> None:
-    """Export the artbook as a PDF, an HTML viewer or loose images."""
+@app.command("artbook")
+def export_artbook(
+    game: GameOpt = None,
+    out: OutOpt = DEFAULT_OUT,
+    fmt: Annotated[artbook.Format, typer.Option(
+        "--format",
+        help="pdf: one document; html: in-game-style viewer (folder with index.html); png/jpg: loose pages.",
+    )] = artbook.Format.PDF,
+    quality: Annotated[int, typer.Option(min=1, max=100, help="JPEG quality of pdf/html/jpg pages.")] = 92,
+) -> None:
+    """Export the Digital Artbook."""
+    inst = _install(game)
     pages = artbook.scan_pages(inst.require_artbook())
-    out = _out_dir(args.out, inst.root)
-    progress = _progress("Pages")
-    if args.format == "pdf":
-        path = artbook.export_pdf(pages, out / "Fate Samurai Remnant - Digital Artbook.pdf", args.quality, progress)
-    elif args.format == "html":
-        path = artbook.export_html(pages, out / "artbook", args.quality, progress)
-    else:
-        path = out / "artbook-pages"
-        artbook.export_images(pages, path, args.format, args.quality, progress)
-    print(f"Wrote {path}")
+    dest = _out_dir(out, inst.root)
+    with _progress("Pages") as progress:
+        if fmt == artbook.Format.PDF:
+            path = artbook.export_pdf(pages, dest / "Fate Samurai Remnant - Digital Artbook.pdf", quality, progress)
+        elif fmt == artbook.Format.HTML:
+            path = artbook.export_html(pages, dest / "artbook", quality, progress)
+        else:
+            path = dest / "artbook-pages"
+            artbook.export_images(pages, path, fmt, quality, progress)
+    console.print(f"Wrote {escape(str(path))}")
 
 
-def _cover(args: argparse.Namespace, inst: Install) -> bytes | None:
-    if args.no_cover:
+def _cover(inst: Install, cover: Path | None, no_cover: bool) -> bytes | None:
+    if no_cover:
         return None
-    if args.cover:
-        with Image.open(args.cover) as im:
-            return ost.cover_from_page(im)
+    if cover:
+        try:
+            with Image.open(cover) as im:
+                return ost.cover_from_page(im)
+        except OSError as e:  # includes PIL.UnidentifiedImageError
+            raise typer.BadParameter(f"{cover} is not a readable image.", param_hint="--cover") from e
     page = next((p for p in artbook.scan_pages(inst.require_artbook()) if p.name == COVER_PAGE), None)
     return ost.cover_from_page(page.image()) if page else None
 
 
-def cmd_ost(args: argparse.Namespace, inst: Install) -> None:
-    """Export the soundtrack as tagged audio files."""
+@app.command("ost")
+def export_ost(
+    game: GameOpt = None,
+    out: OutOpt = DEFAULT_OUT,
+    fmt: Annotated[ost.Format, typer.Option(
+        "--format", help="ogg: bit-exact copy of the game's streams; flac/mp3: decoded with ffmpeg.",
+    )] = ost.Format.OGG,
+    lang: Annotated[Lang, typer.Option(help="Title language (from the game's text).")] = Lang.EN,
+    loops: Annotated[int, typer.Option(
+        min=1, help="Play looping tracks N times, album-style (needs ffmpeg; 1 = as stored).",
+    )] = 1,
+    fade: Annotated[float, typer.Option(min=0, help="Fade-out seconds for tracks looped by --loops.")] = 10.0,
+    extras: Annotated[bool, typer.Option(
+        "--extras", help="Also export the 2 cues not on the album (in-game theme edit, untitled cue).",
+    )] = False,
+    cover: Annotated[Path | None, typer.Option(
+        exists=True, dir_okay=False, readable=True, show_default=False,
+        help="Image to use as cover art instead of the artbook key art.",
+    )] = None,
+    no_cover: Annotated[bool, typer.Option("--no-cover", help="Do not embed cover art.")] = False,
+) -> None:
+    """Export the soundtrack with tags and cover art."""
+    if cover and no_cover:
+        raise typer.BadParameter("cannot be combined with --no-cover.", param_hint="--cover")
+    inst = _install(game)
     # The music is base-game data, but the album is what this DLC sells: export it only for owners.
     inst.require_artbook()
-    out = _out_dir(args.out, inst.root)
-    tracks, warnings = ost.plan_tracks(inst.root, inst.bgm_streams, args.lang, args.extras)
+    dest = _out_dir(out, inst.root)
+    tracks, warnings = ost.plan_tracks(inst.root, inst.bgm_streams, lang, extras)
     for w in warnings:
-        print("warning:", w)
+        console.print(f"[yellow]warning:[/] {escape(w)}")
     if not tracks:
-        raise SystemExit("No soundtrack tracks found.")
-    suffix = "" if args.format == "ogg" else f" [{args.format.upper()}]"
-    folder = out / f"Fate Samurai Remnant OST{suffix}"
-    written = ost.export(tracks, folder, args.format, args.loops, args.fade, _cover(args, inst), _progress("Tracks"))
-    print(f"Wrote {len(written)} files to {folder}")
-
-
-def build_parser() -> argparse.ArgumentParser:
-    game_help = f"game folder (default: ${ENV_VAR}, then the Steam libraries)"
-    # --game is accepted before or after the subcommand; SUPPRESS keeps the
-    # subcommand's missing value from overwriting one given before it.
-    game = argparse.ArgumentParser(add_help=False)
-    game.add_argument("--game", type=Path, default=argparse.SUPPRESS, help=game_help)
-    export = argparse.ArgumentParser(add_help=False, parents=[game])
-    export.add_argument("--out", type=Path, default=Path("output"), help="output folder (default: output)")
-
-    ap = argparse.ArgumentParser(
-        prog="fsr-deluxe",
-        description="Export the Fate/Samurai Remnant Digital Artbook & Soundtrack DLC. Game files are only read.",
-    )
-    ap.add_argument("--version", action="version", version=__version__)
-    ap.add_argument("--game", type=Path, default=None, help=game_help)
-    sub = ap.add_subparsers(dest="cmd", required=True)
-
-    sub.add_parser("info", parents=[game], help="detect the DLC and show what can be exported")
-
-    a = sub.add_parser("artbook", parents=[export], help="export the Digital Artbook")
-    a.add_argument("--format", type=artbook.Format, choices=list(artbook.Format), default=artbook.Format.PDF,
-                   help="pdf: one document; html: in-game-style viewer (folder with index.html); png/jpg: loose pages")
-    a.add_argument("--quality", type=int, default=92, help="JPEG quality of pdf/html/jpg pages (default 92)")
-
-    o = sub.add_parser("ost", parents=[export], help="export the soundtrack with tags and cover art")
-    o.add_argument("--format", type=ost.Format, choices=ost.FORMATS, default=ost.Format.OGG,
-                   help="ogg: bit-exact copy of the game's streams (default); flac/mp3: decoded with ffmpeg")
-    o.add_argument("--lang", type=Lang, choices=list(Lang), default=Lang.EN,
-                   help="title language (from the game's text)")
-    o.add_argument("--loops", type=int, default=1,
-                   help="play looping tracks N times, album-style (needs ffmpeg; default 1 = as stored)")
-    o.add_argument("--fade", type=float, default=10.0,
-                   help="fade-out seconds for tracks looped by --loops (default 10)")
-    o.add_argument("--extras", action="store_true",
-                   help="also export the 2 cues not on the album (in-game theme edit, untitled cue)")
-    o.add_argument("--cover", type=Path, help="image to use as cover art instead of the artbook key art")
-    o.add_argument("--no-cover", action="store_true", help="do not embed cover art")
-    return ap
-
-
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    game = args.game or find_game_dir()
-    if game is None:
-        print(f"Could not find Fate/Samurai Remnant in the Steam libraries; pass --game DIR or set {ENV_VAR}.",
-              file=sys.stderr)
-        return 2
-    try:
-        inst = open_install(game)
-        {"info": cmd_info, "artbook": cmd_artbook, "ost": cmd_ost}[args.cmd](args, inst)
-    except FsrError as e:
-        print(e, file=sys.stderr)
-        return 2
-    return 0
+        raise ExportError("No soundtrack tracks found.")
+    suffix = "" if fmt == ost.Format.OGG else f" [{fmt.upper()}]"
+    folder = dest / f"Fate Samurai Remnant OST{suffix}"
+    art = _cover(inst, cover, no_cover)
+    with _progress("Tracks") as progress:
+        written = ost.export(tracks, folder, fmt, loops, fade, art, progress)
+    console.print(f"Wrote {len(written)} files to {escape(str(folder))}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    app()
