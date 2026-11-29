@@ -14,11 +14,24 @@ Five tables appear in this order: ja, en, ko, zh-Hans, zh-Hant.
 from __future__ import annotations
 
 import struct
+from enum import StrEnum
 from pathlib import Path
 
 TEXT_ARCHIVE = Path("ebc8c781") / "170b1e1e.bin"
 TABLE_SIZE = 160
-LANGS = ("ja", "en", "ko", "zh-hans", "zh-hant")
+
+
+class Lang(StrEnum):
+    """Title language, in the order the game stores its tables."""
+
+    JA = "ja"
+    EN = "en"
+    KO = "ko"
+    ZH_HANS = "zh-hans"
+    ZH_HANT = "zh-hant"
+
+
+LANGS = tuple(Lang)
 _ANCHOR = b"bgm_mv00\0"
 
 

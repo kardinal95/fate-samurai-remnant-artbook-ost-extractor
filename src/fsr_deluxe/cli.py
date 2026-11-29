@@ -11,11 +11,11 @@ from pathlib import Path
 from PIL import Image
 
 from . import Progress, __version__, artbook, ost
-from .gametext import LANGS, music_titles
-from .install import ENV_VAR, Install, InstallError, describe, find_game_dir, open_install
+from .errors import FsrError
+from .gametext import Lang, music_titles
+from .install import ENV_VAR, Install, describe, find_game_dir, open_install
 
 COVER_PAGE = "stl_01_ArtWorks_000"  # key art used as the default album cover
-DLC_MISSING = "The Digital Artbook & Soundtrack DLC is not installed in this game folder."
 
 
 def _progress(label: str) -> Progress:
@@ -39,13 +39,6 @@ def _out_dir(out: Path, game: Path) -> Path:
     return out
 
 
-def _artbook_archive(inst: Install) -> Path:
-    """The artbook page archive; exits with a message when the DLC is not installed."""
-    if inst.artbook_archive is None:
-        raise SystemExit(DLC_MISSING)
-    return inst.artbook_archive
-
-
 def cmd_info(args: argparse.Namespace, inst: Install) -> None:
     """Print what the install contains and what can be exported."""
     print(describe(inst))
@@ -65,7 +58,7 @@ def cmd_info(args: argparse.Namespace, inst: Install) -> None:
 
 def cmd_artbook(args: argparse.Namespace, inst: Install) -> None:
     """Export the artbook as a PDF, an HTML viewer or loose images."""
-    pages = artbook.scan_pages(_artbook_archive(inst))
+    pages = artbook.scan_pages(inst.require_artbook())
     out = _out_dir(args.out, inst.root)
     progress = _progress("Pages")
     if args.format == "pdf":
@@ -84,14 +77,14 @@ def _cover(args: argparse.Namespace, inst: Install) -> bytes | None:
     if args.cover:
         with Image.open(args.cover) as im:
             return ost.cover_from_page(im)
-    page = next((p for p in artbook.scan_pages(_artbook_archive(inst)) if p.name == COVER_PAGE), None)
+    page = next((p for p in artbook.scan_pages(inst.require_artbook()) if p.name == COVER_PAGE), None)
     return ost.cover_from_page(page.image()) if page else None
 
 
 def cmd_ost(args: argparse.Namespace, inst: Install) -> None:
     """Export the soundtrack as tagged audio files."""
     # The music is base-game data, but the album is what this DLC sells: export it only for owners.
-    _artbook_archive(inst)
+    inst.require_artbook()
     out = _out_dir(args.out, inst.root)
     tracks, warnings = ost.plan_tracks(inst.root, inst.bgm_streams, args.lang, args.extras)
     for w in warnings:
@@ -124,14 +117,15 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("info", parents=[game], help="detect the DLC and show what can be exported")
 
     a = sub.add_parser("artbook", parents=[export], help="export the Digital Artbook")
-    a.add_argument("--format", choices=["pdf", "html", "png", "jpg"], default="pdf",
+    a.add_argument("--format", type=artbook.Format, choices=list(artbook.Format), default=artbook.Format.PDF,
                    help="pdf: one document; html: in-game-style viewer (folder with index.html); png/jpg: loose pages")
     a.add_argument("--quality", type=int, default=92, help="JPEG quality of pdf/html/jpg pages (default 92)")
 
     o = sub.add_parser("ost", parents=[export], help="export the soundtrack with tags and cover art")
-    o.add_argument("--format", choices=ost.FORMATS, default="ogg",
+    o.add_argument("--format", type=ost.Format, choices=ost.FORMATS, default=ost.Format.OGG,
                    help="ogg: bit-exact copy of the game's streams (default); flac/mp3: decoded with ffmpeg")
-    o.add_argument("--lang", choices=LANGS, default="en", help="title language (from the game's text)")
+    o.add_argument("--lang", type=Lang, choices=list(Lang), default=Lang.EN,
+                   help="title language (from the game's text)")
     o.add_argument("--loops", type=int, default=1,
                    help="play looping tracks N times, album-style (needs ffmpeg; default 1 = as stored)")
     o.add_argument("--fade", type=float, default=10.0,
@@ -153,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         inst = open_install(game)
         {"info": cmd_info, "artbook": cmd_artbook, "ost": cmd_ost}[args.cmd](args, inst)
-    except (InstallError, ost.ExportError) as e:
+    except FsrError as e:
         print(e, file=sys.stderr)
         return 2
     return 0

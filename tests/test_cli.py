@@ -64,11 +64,11 @@ def test_ost_uses_a_given_cover_and_falls_back_to_japanese_titles(
         assert cover.getpixel((500, 500)) == pytest.approx((0, 0, 254), abs=2)
 
 
-def test_exports_need_the_dlc(fake_game: Path, tmp_path: Path) -> None:
+def test_exports_need_the_dlc(fake_game: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (fake_game / install.DATA_DIR / install.ARTBOOK_4K).unlink()
     for cmd in ("artbook", "ost"):
-        with pytest.raises(SystemExit, match="not installed"):
-            cli.main([cmd, "--game", str(fake_game), "--out", str(tmp_path / "out")])
+        assert cli.main([cmd, "--game", str(fake_game), "--out", str(tmp_path / "out")]) == 2
+        assert "not installed" in capsys.readouterr().err
 
 
 def test_main_reports_a_missing_or_wrong_game_folder(

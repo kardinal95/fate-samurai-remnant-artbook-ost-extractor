@@ -8,6 +8,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .errors import DlcMissing, GameNotFound
 from .fdata import read_rdx_groups
 
 ENV_VAR = "FSR_GAME_DIR"
@@ -28,10 +29,6 @@ BGM_STREAMS = [
 ]
 
 
-class InstallError(RuntimeError):
-    """The game folder is missing or is not a Fate/Samurai Remnant install."""
-
-
 @dataclass
 class Install:
     """What was found in a game folder."""
@@ -41,6 +38,12 @@ class Install:
     artbook_is_4k: bool = False
     bgm_streams: list[Path] = field(default_factory=list)
     dlc_groups: dict[int, int] = field(default_factory=dict)  # group -> archives present
+
+    def require_artbook(self) -> Path:
+        """The artbook page archive. Raises ``DlcMissing`` when the DLC is not installed."""
+        if self.artbook_archive is None:
+            raise DlcMissing("The Digital Artbook & Soundtrack DLC is not installed in this game folder.")
+        return self.artbook_archive
 
 
 def _registry_steam_root() -> Path | None:
@@ -89,11 +92,11 @@ def find_game_dir() -> Path | None:
 
 
 def open_install(root: Path) -> Install:
-    """Inspect a game folder. Raises ``InstallError`` if it is not the game."""
+    """Inspect a game folder. Raises ``GameNotFound`` if it is not the game."""
     data_dir = root / DATA_DIR
     rdx = data_dir / "root.rdx"
     if not rdx.is_file():
-        raise InstallError(f"{root} does not look like a Fate/Samurai Remnant install (missing {DATA_DIR}/root.rdx).")
+        raise GameNotFound(f"{root} does not look like a Fate/Samurai Remnant install (missing {DATA_DIR}/root.rdx).")
     inst = Install(root=root)
     groups = read_rdx_groups(rdx)
     for name, group in groups.items():

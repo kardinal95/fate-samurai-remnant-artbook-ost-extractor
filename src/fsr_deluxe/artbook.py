@@ -9,6 +9,7 @@ import struct
 import tempfile
 from collections.abc import Iterator
 from dataclasses import dataclass
+from enum import StrEnum
 from importlib import resources
 from pathlib import Path
 
@@ -26,6 +27,16 @@ SECTIONS = {
     "04_World": "World",
 }
 BACKGROUND_PREFIX = "stl_artbook_bg_"
+
+
+class Format(StrEnum):
+    """Artbook output: one PDF, an HTML viewer, or loose page images."""
+
+    PDF = "pdf"
+    HTML = "html"
+    PNG = "png"
+    JPG = "jpg"
+
 
 # G1T pixel format -> (BCn number for Pillow's "bcn" decoder, bytes per 4x4 block, output mode).
 _FORMATS = {0x59: (1, 8, "RGB"), 0x5B: (3, 16, "RGBA")}
@@ -129,7 +140,7 @@ def export_pdf(pages: list[Page], out: Path, quality: int = 92, progress: Progre
     return out
 
 
-def export_images(pages: list[Page], out_dir: Path, fmt: str = "png", quality: int = 92,
+def export_images(pages: list[Page], out_dir: Path, fmt: Format = Format.PNG, quality: int = 92,
                   progress: Progress | None = None) -> list[Path]:
     """Write each book page as a loose ``png`` or ``jpg`` file named after its sprite."""
     out_dir.mkdir(parents=True, exist_ok=True)
