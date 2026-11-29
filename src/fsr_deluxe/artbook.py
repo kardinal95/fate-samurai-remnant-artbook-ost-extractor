@@ -37,7 +37,7 @@ class Page:
 
     name: str  # sprite name, e.g. stl_02_Characters_0000_01
     section: str  # key of SECTIONS, or "bg"
-    order: tuple
+    order: tuple[int | str, ...]
     _tex: Entry
     _rect: tuple[float, float]
 
@@ -63,7 +63,7 @@ def decode_page(g1t: bytes, rect: tuple[float, float]) -> Image.Image:
     return im.crop((0, 0, round(u1 * w), round(v1 * h))).convert(mode)
 
 
-def _order_key(name: str) -> tuple:
+def _order_key(name: str) -> tuple[int | str, ...]:
     return tuple(int(x) if x.isdigit() else x for x in re.split(r"(\d+)", name))
 
 
@@ -150,7 +150,7 @@ def export_html(pages: list[Page], out_dir: Path, quality: int = 90, progress: P
     img_dir, thumb_dir = out_dir / "pages", out_dir / "thumbs"
     img_dir.mkdir(parents=True, exist_ok=True)
     thumb_dir.mkdir(parents=True, exist_ok=True)
-    data: dict[str, list[dict]] = {k: [] for k in SECTIONS}
+    data: dict[str, list[dict[str, str]]] = {k: [] for k in SECTIONS}
     backgrounds: list[str] = []
     for p, im in _iter_images(pages, progress):
         rgb = im.convert("RGB")

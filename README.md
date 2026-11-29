@@ -66,6 +66,23 @@ See [docs/FORMATS.md](docs/FORMATS.md) for the file formats.
 Album-style lengths are an approximation: the official album masters differ per track,
 so `--loops 2` will not match the album durations exactly.
 
+## Development
+
+The tests use small synthetic game files, so they need no game install.
+
+```powershell
+uv sync                   # dev tools, including tox and tox-uv
+uv run tox                # every check below
+uv run tox -e tests       # one check; arguments after -- go to pytest or ruff
+```
+
+| tox env | What it runs |
+|---|---|
+| `tests` | pytest with coverage; fails under 70 % |
+| `mypy` | `mypy --strict` over `src` and `tests` |
+| `lint` | `ruff check` |
+| `security` | bandit and pip-audit (locked runtime dependencies); reports only, never fails the run |
+
 ## Licence
 
 The code is MIT-licensed (see [LICENSE](LICENSE)). It ships no game data; everything it

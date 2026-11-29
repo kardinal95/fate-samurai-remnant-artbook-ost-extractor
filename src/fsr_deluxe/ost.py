@@ -14,15 +14,16 @@ import io
 import json
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import tempfile
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 from mutagen.flac import FLAC, Picture
 from mutagen.id3 import APIC, COMM, ID3, TALB, TCOM, TCON, TDRC, TIT2, TPE1, TPE2, TPOS, TPUB, TRCK
-from mutagen.oggvorbis import OggVorbis
+from mutagen.oggvorbis import OggVorbis, OggVorbisInfo
 from PIL import Image
 
 from . import Progress
@@ -31,6 +32,8 @@ from .gametext import music_titles
 from .ktsr import Sound, sounds
 
 FORMATS = ("ogg", "flac", "mp3")
+
+Album = dict[str, Any]  # the parsed data/ost.json
 
 
 class ExportError(RuntimeError):
@@ -53,9 +56,10 @@ class Track:
     extra: bool = False
 
 
-def load_album() -> dict:
+def load_album() -> Album:
     """The bundled album map (``data/ost.json``): album names, artists and the tracklist by cue."""
-    return json.loads(resources.files("fsr_deluxe").joinpath("data/ost.json").read_text(encoding="utf-8"))
+    album: Album = json.loads(resources.files("fsr_deluxe").joinpath("data/ost.json").read_text(encoding="utf-8"))
+    return album
 
 
 def _find_sounds(streams: list[Path]) -> dict[int, Sound]:
@@ -151,7 +155,7 @@ def _ffmpeg() -> str:
 
 def _stream_info(ogg: bytes) -> tuple[int, float]:
     """(sample rate, length in seconds) of an Ogg Vorbis stream."""
-    info = OggVorbis(io.BytesIO(ogg)).info
+    info = OggVorbisInfo(io.BytesIO(ogg))
     return info.sample_rate, info.length
 
 
@@ -176,7 +180,8 @@ def _render(ffmpeg: str, src_ogg: Path, dst: Path, fmt: str, loop_start: float, 
              "ogg": ["-c:a", "libvorbis", "-q:a", "8"]}[fmt]
     cmd = [ffmpeg, "-v", "error", "-y", "-i", str(src_ogg), *filters, "-map_metadata", "-1", *codec, str(dst)]
     try:
-        subprocess.run(cmd, check=True)
+        # No shell, and the executable comes from shutil.which, so bandit's B603 does not apply.
+        subprocess.run(cmd, check=True)  # nosec B603
     except subprocess.CalledProcessError as e:
         raise ExportError(f"ffmpeg failed on {dst.name} (exit code {e.returncode}).") from e
 
@@ -189,7 +194,7 @@ def _picture(cover: bytes) -> Picture:
     return pic
 
 
-def _vorbis_tags(t: Track, album: dict) -> dict[str, str]:
+def _vorbis_tags(t: Track, album: Album) -> dict[str, str]:
     tags = {"TITLE": t.title, "ALBUM": t.album, "ALBUMARTIST": album["album_artist"], "DATE": album["date"],
             "GENRE": "Soundtrack", "LABEL": album["label"], "CATALOGNUMBER": album["catalog"],
             "COMMENT": f"Extracted from Fate/Samurai Remnant (cue {t.cue})"}
@@ -202,19 +207,23 @@ def _vorbis_tags(t: Track, album: dict) -> dict[str, str]:
     return tags
 
 
-def _tag(path: Path, fmt: str, t: Track, album: dict, cover: bytes | None) -> None:
+def _tag(path: Path, fmt: str, t: Track, album: Album, cover: bytes | None) -> None:
     tags = _vorbis_tags(t, album)
-    if fmt in ("ogg", "flac"):
-        f = OggVorbis(path) if fmt == "ogg" else FLAC(path)
-        f.delete()
-        for k, v in tags.items():
-            f[k] = v
+    if fmt == "flac":
+        flac = FLAC(path)
+        flac.delete()
+        flac.update(tags)
         if cover:
-            if fmt == "flac":
-                f.add_picture(_picture(cover))
-            else:
-                f["METADATA_BLOCK_PICTURE"] = base64.b64encode(_picture(cover).write()).decode("ascii")
-        f.save()
+            flac.add_picture(_picture(cover))
+        flac.save()
+        return
+    if fmt == "ogg":
+        ogg = OggVorbis(path)
+        ogg.delete()
+        ogg.update(tags)
+        if cover:
+            ogg["METADATA_BLOCK_PICTURE"] = base64.b64encode(_picture(cover).write()).decode("ascii")
+        ogg.save()
         return
     id3 = ID3()
     id3.add(TIT2(encoding=3, text=t.title))
@@ -265,7 +274,7 @@ def export(tracks: list[Track], out_dir: Path, fmt: str = "ogg", loops: int = 1,
             else:
                 src = Path(tmp) / f"{t.cue}.ogg"
                 src.write_bytes(data)
-                _render(ffmpeg, src, dst, fmt, loop_start, length, passes, fade)
+                _render(ffmpeg or _ffmpeg(), src, dst, fmt, loop_start, length, passes, fade)
             _tag(dst, fmt, t, album, cover)
             written.append(dst)
     main = [p for p, t in zip(written, tracks, strict=True) if not t.extra]

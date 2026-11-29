@@ -23,9 +23,16 @@ build-backend = "hatchling.build"
 packages = ["src/fsr_deluxe"]
 
 [dependency-groups]
+test = ["pytest>=9.2.0", "pytest-cov>=7.0", "pikepdf>=10.0"]
+type = ["mypy>=1.18", {include-group = "test"}]
+lint = ["ruff>=0.17.6"]
+security = ["bandit>=1.8", "pip-audit>=2.9"]
 dev = [
-    "pytest>=9.2.0",
-    "ruff>=0.17.6",
+    "tox>=4.30",
+    "tox-uv>=1.28",
+    {include-group = "type"},
+    {include-group = "lint"},
+    {include-group = "security"},
 ]
 
 [tool.ruff]
@@ -34,3 +41,55 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+untyped_calls_exclude = ["mutagen"]  # mutagen ships py.typed but leaves most constructors unannotated
+
+[[tool.mypy.overrides]]
+module = ["img2pdf"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["fsr_deluxe"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 70
+
+[tool.bandit]
+exclude_dirs = ["tests"]
+
+[tool.tox]
+requires = ["tox>=4.30", "tox-uv>=1.28"]
+env_list = ["tests", "mypy", "lint", "security"]
+
+[tool.tox.env.tests]
+description = "pytest with coverage; fails under 70 %"
+dependency_groups = ["test"]
+commands = [["pytest", "--cov", "--cov-report=term", { replace = "posargs", extend = true }]]
+
+[tool.tox.env.mypy]
+description = "mypy --strict over src and tests"
+dependency_groups = ["type"]
+commands = [["mypy"]]
+
+[tool.tox.env.lint]
+description = "ruff check"
+skip_install = true
+dependency_groups = ["lint"]
+commands = [["ruff", "check", { replace = "posargs", default = ["."], extend = true }]]
+
+[tool.tox.env.security]
+description = "bandit and pip-audit; findings are reported as warnings and never fail the run"
+dependency_groups = ["security"]
+ignore_outcome = true
+allowlist_externals = ["uv"]
+commands = [
+    ["bandit", "-c", "pyproject.toml", "-r", "src", "--exit-zero"],
+    ["uv", "export", "--quiet", "--frozen", "--no-dev", "--no-emit-project", "-o", "{env_tmp_dir}/requirements.txt"],
+    ["pip-audit", "--strict", "--disable-pip", "-r", "{env_tmp_dir}/requirements.txt"],
+]

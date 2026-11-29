@@ -42,10 +42,6 @@ class Install:
     bgm_streams: list[Path] = field(default_factory=list)
     dlc_groups: dict[int, int] = field(default_factory=dict)  # group -> archives present
 
-    @property
-    def has_artbook(self) -> bool:
-        return self.artbook_archive is not None
-
 
 def _registry_steam_root() -> Path | None:
     """The Steam folder recorded by the Steam client in the Windows registry, if any."""
@@ -118,7 +114,7 @@ def open_install(root: Path) -> Install:
 def describe(inst: Install) -> str:
     """A short human-readable report of what the install contains."""
     lines = [f"Game folder: {inst.root}"]
-    if inst.has_artbook:
+    if inst.artbook_archive:
         res = "4K" if inst.artbook_is_4k else "2K only"
         lines.append(f"Digital Artbook & Soundtrack DLC: installed ({res} pages in {inst.artbook_archive.name})")
     else:

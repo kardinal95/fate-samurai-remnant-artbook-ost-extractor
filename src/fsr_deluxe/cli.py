@@ -39,12 +39,19 @@ def _out_dir(out: Path, game: Path) -> Path:
     return out
 
 
+def _artbook_archive(inst: Install) -> Path:
+    """The artbook page archive; exits with a message when the DLC is not installed."""
+    if inst.artbook_archive is None:
+        raise SystemExit(DLC_MISSING)
+    return inst.artbook_archive
+
+
 def cmd_info(args: argparse.Namespace, inst: Install) -> None:
     """Print what the install contains and what can be exported."""
     print(describe(inst))
     titles = music_titles(inst.root)
     print("Music titles in game text: " + (", ".join(titles) if titles else "not found"))
-    if inst.has_artbook:
+    if inst.artbook_archive:
         pages = artbook.scan_pages(inst.artbook_archive)
         book = artbook.book_pages(pages)
         counts = ", ".join(f"{section}: {n}" for section, n in Counter(p.section for p in book).items())
@@ -58,10 +65,8 @@ def cmd_info(args: argparse.Namespace, inst: Install) -> None:
 
 def cmd_artbook(args: argparse.Namespace, inst: Install) -> None:
     """Export the artbook as a PDF, an HTML viewer or loose images."""
-    if not inst.has_artbook:
-        raise SystemExit(DLC_MISSING)
+    pages = artbook.scan_pages(_artbook_archive(inst))
     out = _out_dir(args.out, inst.root)
-    pages = artbook.scan_pages(inst.artbook_archive)
     progress = _progress("Pages")
     if args.format == "pdf":
         path = artbook.export_pdf(pages, out / "Fate Samurai Remnant - Digital Artbook.pdf", args.quality, progress)
@@ -79,15 +84,14 @@ def _cover(args: argparse.Namespace, inst: Install) -> bytes | None:
     if args.cover:
         with Image.open(args.cover) as im:
             return ost.cover_from_page(im)
-    page = next((p for p in artbook.scan_pages(inst.artbook_archive) if p.name == COVER_PAGE), None)
+    page = next((p for p in artbook.scan_pages(_artbook_archive(inst)) if p.name == COVER_PAGE), None)
     return ost.cover_from_page(page.image()) if page else None
 
 
 def cmd_ost(args: argparse.Namespace, inst: Install) -> None:
     """Export the soundtrack as tagged audio files."""
     # The music is base-game data, but the album is what this DLC sells: export it only for owners.
-    if not inst.has_artbook:
-        raise SystemExit(DLC_MISSING)
+    _artbook_archive(inst)
     out = _out_dir(args.out, inst.root)
     tracks, warnings = ost.plan_tracks(inst.root, inst.bgm_streams, args.lang, args.extras)
     for w in warnings:
