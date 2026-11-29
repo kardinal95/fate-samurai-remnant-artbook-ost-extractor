@@ -5,13 +5,16 @@ description = "Export the Fate/Samurai Remnant Digital Artbook & Soundtrack DLC 
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
+requires-python = ">=3.14"
+classifiers = ["Development Status :: 4 - Beta"]
+# Lower bounds are the locked versions the tests run on. Only the 0.x packages, which may break
+# their API in any release, are capped; capping Pillow would force source builds on new Pythons.
 dependencies = [
-    "img2pdf>=0.6.3",
-    "mutagen>=1.47",
-    "pillow>=11.0",
-    "rich>=15.0.0",
-    "typer>=0.29.3",
+    "img2pdf>=0.6.3,<1",
+    "mutagen>=1.48",
+    "pillow>=13.0",
+    "rich>=15.0",
+    "typer>=0.29.3,<1",
 ]
 
 [project.scripts]
@@ -46,6 +49,7 @@ select = ["E", "F", "W", "I", "B", "UP"]
 
 [tool.mypy]
 strict = true
+python_version = "3.14"  # the oldest supported Python, whatever runs mypy
 files = ["src", "tests"]
 untyped_calls_exclude = ["mutagen"]  # mutagen ships py.typed but leaves most constructors unannotated
 
@@ -67,10 +71,13 @@ exclude_dirs = ["tests"]
 
 [tool.tox]
 requires = ["tox>=4.30", "tox-uv>=1.28"]
-env_list = ["tests", "mypy", "lint", "security"]
+# The tests run on the oldest supported Python and the newest release.
+env_list = ["3.14", "3.15", "mypy", "lint", "security"]
 
-[tool.tox.env.tests]
-description = "pytest with coverage; fails under 70 %"
+[tool.tox.env_run_base]
+description = "pytest with coverage on {base_python}; fails under 70 %"
+runner = "uv-venv-lock-runner"  # install the versions pinned in uv.lock, not the newest that match
+set_env = { COVERAGE_FILE = "{env_tmp_dir}{/}.coverage" }  # one data file per env, so parallel runs don't collide
 dependency_groups = ["test"]
 commands = [["pytest", "--cov", "--cov-report=term", { replace = "posargs", extend = true }]]
 

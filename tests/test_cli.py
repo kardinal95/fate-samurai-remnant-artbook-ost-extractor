@@ -7,8 +7,9 @@ import pytest
 from PIL import Image
 from typer.testing import CliRunner
 
-from fakes import FAKE_OGG
+from fakes import FAKE_OGG, RED_BC1, idrk, sprite, texture, write_artbook
 from samurai_remnant import __version__, cli, layout, ost
+from samurai_remnant.formats.fdata import TYPE_G1T, TYPE_SPRITE
 
 
 def test_info_reports_what_can_be_exported(fake_game: Path, runner: CliRunner) -> None:
@@ -99,6 +100,26 @@ def test_exports_need_the_dlc_and_exit_4(fake_game: Path, tmp_path: Path, runner
         assert result.exit_code == 4, cmd
         assert "not installed" in result.stderr
     assert not (tmp_path / "out").exists()
+
+
+def test_a_tampered_artbook_exits_6_and_writes_nothing(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
+    write_artbook(fake_game / layout.ARTBOOK_4K, ["stl_01_ArtWorks_000", "stl_01_ArtWorks_x/../../evil"])
+    out = tmp_path / "out"
+    for fmt in ("pdf", "html", "png"):
+        result = runner.invoke(cli.app, ["artbook", "--game", str(fake_game), "--out", str(out), "--format", fmt])
+        assert result.exit_code == 6, fmt
+        assert "unexpected sprite name 'stl_01_ArtWorks_x/../../evil'" in result.stderr
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["game"]  # neither out/ nor an escaped evil.* file
+
+
+def test_a_corrupt_texture_exits_6_without_a_traceback(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
+    archive = fake_game / layout.ARTBOOK_4K
+    tex = texture(0x59, RED_BC1, 6)[:-1]
+    archive.write_bytes(b"PDRK0000" + bytes(8) + idrk(TYPE_G1T, tex) + idrk(TYPE_SPRITE, sprite("stl_01_ArtWorks_000")))
+    result = runner.invoke(cli.app, ["artbook", "--game", str(fake_game), "--out", str(tmp_path / "out")])
+    assert result.exit_code == 6
+    assert f"{archive.name}, page stl_01_ArtWorks_000: G1T pixel data truncated" in result.stderr
+    assert result.exception is None or isinstance(result.exception, SystemExit)
 
 
 def test_export_failures_exit_5(

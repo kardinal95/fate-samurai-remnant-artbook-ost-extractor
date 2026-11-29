@@ -5,7 +5,7 @@ from pathlib import Path
 
 from samurai_remnant import layout
 from samurai_remnant.formats import gametext
-from samurai_remnant.formats.fdata import IDRK
+from samurai_remnant.formats.fdata import IDRK, TYPE_G1T, TYPE_SPRITE
 from samurai_remnant.formats.ktsr import STREAM_RECORD, kt_hash
 
 RED_BC1 = struct.pack("<HHI", 0xF800, 0xF800, 0)  # 4x4 block, both endpoints pure red
@@ -28,6 +28,15 @@ def idrk(typ: int, payload: bytes) -> bytes:
     """An uncompressed IDRK entry with a 0x30-byte header."""
     sizes = struct.pack("<QQQ", 0x30 + len(payload), len(payload), len(payload))
     return IDRK + sizes + b"\0" * 4 + struct.pack("<II", 0, typ) + b"\0" * 4 + payload
+
+
+def write_artbook(path: Path, names: list[str]) -> None:
+    """An artbook archive with one 64x32 page per sprite name; ``stl_artbook_bg_*`` names get a BC3 texture."""
+    body = b""
+    for name in names:
+        tex = texture(0x5B, OPAQUE_BC3, 6) if name.startswith("stl_artbook_bg_") else texture(0x59, RED_BC1, 6)
+        body += idrk(TYPE_G1T, tex) + idrk(TYPE_SPRITE, sprite(name))
+    path.write_bytes(b"PDRK0000" + b"\0" * 8 + body)
 
 
 def write_stream(path: Path, cues: dict[str, int], ogg: bytes = FAKE_OGG) -> None:

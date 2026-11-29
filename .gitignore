@@ -7,3 +7,15 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# Game files and exports: never commit them, wherever they end up
+*.fdata
+*.file
+*.bin
+*.g1t
+*.ogg
+*.flac
+*.mp3
+*.pdf
+artbook/
+artbook-pages/
