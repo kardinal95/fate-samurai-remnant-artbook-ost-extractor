@@ -17,6 +17,7 @@ import shutil
 import subprocess  # nosec B404
 import tempfile
 from dataclasses import dataclass
+from enum import StrEnum
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -27,17 +28,23 @@ from mutagen.oggvorbis import OggVorbis, OggVorbisInfo
 from PIL import Image
 
 from . import Progress
+from .errors import ExportError
 from .fdata import kt_hash
-from .gametext import music_titles
+from .gametext import Lang, music_titles
 from .ktsr import Sound, sounds
 
-FORMATS = ("ogg", "flac", "mp3")
+
+class Format(StrEnum):
+    """Audio output format: ``ogg`` copies the game's streams; ``flac``/``mp3`` are decoded with ffmpeg."""
+
+    OGG = "ogg"
+    FLAC = "flac"
+    MP3 = "mp3"
+
+
+FORMATS = tuple(Format)
 
 Album = dict[str, Any]  # the parsed data/ost.json
-
-
-class ExportError(RuntimeError):
-    """The export cannot run or ffmpeg failed."""
 
 
 @dataclass
@@ -71,7 +78,7 @@ def _find_sounds(streams: list[Path]) -> dict[int, Sound]:
 
 
 def plan_tracks(
-    game_root: Path, streams: list[Path], lang: str = "en", extras: bool = False
+    game_root: Path, streams: list[Path], lang: Lang = Lang.EN, extras: bool = False
 ) -> tuple[list[Track], list[str]]:
     """Resolve album tracks to game sounds and titles. Returns (tracks, warnings)."""
     album = load_album()
@@ -137,7 +144,7 @@ def _safe(name: str) -> str:
     return name or "untitled"
 
 
-def track_path(out_dir: Path, t: Track, fmt: str) -> Path:
+def track_path(out_dir: Path, t: Track, fmt: Format) -> Path:
     """Where a track is written: ``Disc N/NN Title.fmt``, or ``Extras/Title [cue].fmt``."""
     if t.extra:
         return out_dir / "Extras" / f"{_safe(t.title)} [{t.cue}].{fmt}"
@@ -159,7 +166,7 @@ def _stream_info(ogg: bytes) -> tuple[int, float]:
     return info.sample_rate, info.length
 
 
-def _render(ffmpeg: str, src_ogg: Path, dst: Path, fmt: str, loop_start: float, length: float,
+def _render(ffmpeg: str, src_ogg: Path, dst: Path, fmt: Format, loop_start: float, length: float,
             passes: int, fade: float) -> None:
     """Encode ``src_ogg`` to ``fmt``. With ``passes`` > 1 the part after ``loop_start``
     (seconds) is played ``passes`` times in total and the end fades out."""
@@ -207,7 +214,7 @@ def _vorbis_tags(t: Track, album: Album) -> dict[str, str]:
     return tags
 
 
-def _tag(path: Path, fmt: str, t: Track, album: Album, cover: bytes | None) -> None:
+def _tag(path: Path, fmt: Format, t: Track, album: Album, cover: bytes | None) -> None:
     tags = _vorbis_tags(t, album)
     if fmt == "flac":
         flac = FLAC(path)
@@ -244,7 +251,7 @@ def _tag(path: Path, fmt: str, t: Track, album: Album, cover: bytes | None) -> N
     id3.save(path, v2_version=3)
 
 
-def export(tracks: list[Track], out_dir: Path, fmt: str = "ogg", loops: int = 1, fade: float = 0.0,
+def export(tracks: list[Track], out_dir: Path, fmt: Format = Format.OGG, loops: int = 1, fade: float = 0.0,
            cover: bytes | None = None, progress: Progress | None = None) -> list[Path]:
     """Write tagged audio files, ``cover.jpg`` and ``playlist.m3u8`` into ``out_dir``.
 

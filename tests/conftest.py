@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from typer.testing import CliRunner
 
 from fakes import OPAQUE_BC3, RED_BC1, g1t, idrk, sprite, write_stream, write_titles
 from fsr_deluxe import install, ost
@@ -46,3 +47,9 @@ def no_audio_tools(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
     monkeypatch.setattr(ost, "_ffmpeg", lambda: "ffmpeg")
     monkeypatch.setattr(ost, "_render", render)
     return rendered
+
+
+@pytest.fixture
+def runner() -> CliRunner:
+    """Invokes the CLI with a wide, colourless terminal so output lines are not wrapped or styled."""
+    return CliRunner(env={"COLUMNS": "200", "NO_COLOR": "1"})

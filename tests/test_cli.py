@@ -5,17 +5,19 @@ from typing import Any
 
 import pytest
 from PIL import Image
+from typer.testing import CliRunner
 
-from fsr_deluxe import cli, install, ost
+from fakes import FAKE_OGG
+from fsr_deluxe import __version__, cli, install, ost
 
 
-def test_info_reports_what_can_be_exported(fake_game: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli.main(["--game", str(fake_game), "info"]) == 0
-    out = capsys.readouterr().out
-    assert "Digital Artbook & Soundtrack DLC: installed (4K pages" in out
-    assert "Music titles in game text: ja, en, ko, zh-hans, zh-hant" in out
-    assert "Artbook pages: 3 (01_ArtWorks: 1, 02_Characters: 1, 04_World: 1), 1 backgrounds" in out
-    assert "Soundtrack tracks resolved: 1/94" in out
+def test_info_reports_what_can_be_exported(fake_game: Path, runner: CliRunner) -> None:
+    result = runner.invoke(cli.app, ["info", "--game", str(fake_game)])
+    assert result.exit_code == 0, result.output
+    assert "Digital Artbook & Soundtrack DLC: installed (4K pages" in result.stdout
+    assert "Music titles in game text: ja, en, ko, zh-hans, zh-hant" in result.stdout
+    assert "Artbook pages: 3 (01_ArtWorks: 1, 02_Characters: 1, 04_World: 1), 1 backgrounds" in result.stdout
+    assert "Soundtrack tracks resolved: 1/94" in result.stdout
 
 
 @pytest.mark.parametrize(
@@ -27,9 +29,12 @@ def test_info_reports_what_can_be_exported(fake_game: Path, capsys: pytest.Captu
         ("jpg", ["artbook-pages/stl_02_Characters_0000_01.jpg"]),
     ],
 )
-def test_artbook_formats(fake_game: Path, tmp_path: Path, fmt: str, expected: list[str]) -> None:
+def test_artbook_formats(fake_game: Path, tmp_path: Path, runner: CliRunner, fmt: str, expected: list[str]) -> None:
     out = tmp_path / "out"
-    assert cli.main(["artbook", "--game", str(fake_game), "--out", str(out), "--format", fmt]) == 0
+    result = runner.invoke(cli.app, ["artbook", "--game", str(fake_game), "--out", str(out), "--format", fmt])
+    assert result.exit_code == 0, result.output
+    pages = 4 if fmt == "html" else 3  # the viewer also gets the background
+    assert f"{pages}/{pages}" in result.stdout
     for name in expected:
         assert (out / name).is_file(), name
     if fmt == "html":
@@ -38,25 +43,30 @@ def test_artbook_formats(fake_game: Path, tmp_path: Path, fmt: str, expected: li
 
 
 def test_ost_writes_tracks_cover_and_playlist(
-    fake_game: Path, tmp_path: Path, no_audio_tools: list[tuple[Any, ...]], capsys: pytest.CaptureFixture[str]
+    fake_game: Path, tmp_path: Path, runner: CliRunner, no_audio_tools: list[tuple[Any, ...]]
 ) -> None:
     out = tmp_path / "out"
-    assert cli.main(["ost", "--game", str(fake_game), "--out", str(out)]) == 0
+    result = runner.invoke(cli.app, ["ost", "--game", str(fake_game), "--out", str(out)])
+    assert result.exit_code == 0, result.output
     album = out / "Fate Samurai Remnant OST"
-    assert (album / "Disc 1" / "01 en 4.ogg").is_file()  # title taken from the game's English table
+    # title taken from the game's English table; the default export copies the looped stream bit-exact
+    assert (album / "Disc 1" / "01 en 4.ogg").read_bytes() == FAKE_OGG
+    assert no_audio_tools == []
     assert (album / "playlist.m3u8").read_text(encoding="utf-8") == "#EXTM3U\nDisc 1/01 en 4.ogg\n"
     with Image.open(album / "cover.jpg") as cover:
         assert cover.size == (1000, 1000)
-    assert "cue bgm074 not found" in capsys.readouterr().out
+    assert "cue bgm074 not found" in result.stdout
 
 
 def test_ost_uses_a_given_cover_and_falls_back_to_japanese_titles(
-    fake_game: Path, tmp_path: Path, no_audio_tools: list[tuple[Any, ...]]
+    fake_game: Path, tmp_path: Path, runner: CliRunner, no_audio_tools: list[tuple[Any, ...]]
 ) -> None:
     (fake_game / "ebc8c781" / "170b1e1e.bin").unlink()
     Image.new("RGB", (40, 20), "blue").save(tmp_path / "art.png")
     out = tmp_path / "out"
-    assert cli.main(["ost", "--game", str(fake_game), "--out", str(out), "--cover", str(tmp_path / "art.png")]) == 0
+    args = ["ost", "--game", str(fake_game), "--out", str(out), "--cover", str(tmp_path / "art.png")]
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
     album = out / "Fate Samurai Remnant OST"
     first = ost.load_album()["tracks"][0]
     assert [p.name for p in (album / "Disc 1").iterdir()] == [f"01 {ost._safe(first['title_ja'])}.ogg"]
@@ -64,18 +74,63 @@ def test_ost_uses_a_given_cover_and_falls_back_to_japanese_titles(
         assert cover.getpixel((500, 500)) == pytest.approx((0, 0, 254), abs=2)
 
 
-def test_exports_need_the_dlc(fake_game: Path, tmp_path: Path) -> None:
-    (fake_game / install.DATA_DIR / install.ARTBOOK_4K).unlink()
-    for cmd in ("artbook", "ost"):
-        with pytest.raises(SystemExit, match="not installed"):
-            cli.main([cmd, "--game", str(fake_game), "--out", str(tmp_path / "out")])
+def test_version(runner: CliRunner) -> None:
+    result = runner.invoke(cli.app, ["--version"])
+    assert result.exit_code == 0
+    assert result.stdout.strip() == __version__
 
 
-def test_main_reports_a_missing_or_wrong_game_folder(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_a_missing_or_wrong_game_folder_exits_3(
+    tmp_path: Path, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(cli, "find_game_dir", lambda: None)
-    assert cli.main(["info"]) == 2
-    assert "Could not find Fate/Samurai Remnant" in capsys.readouterr().err
-    assert cli.main(["--game", str(tmp_path), "info"]) == 2
-    assert "does not look like a Fate/Samurai Remnant install" in capsys.readouterr().err
+    result = runner.invoke(cli.app, ["info"])
+    assert result.exit_code == 3
+    assert "error: Could not find Fate/Samurai Remnant" in result.stderr
+    result = runner.invoke(cli.app, ["info", "--game", str(tmp_path / "missing")])
+    assert result.exit_code == 3
+    assert "does not look like a Fate/Samurai Remnant install" in result.stderr
+
+
+def test_exports_need_the_dlc_and_exit_4(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
+    (fake_game / install.DATA_DIR / install.ARTBOOK_4K).unlink()
+    for cmd in ("artbook", "ost"):
+        result = runner.invoke(cli.app, [cmd, "--game", str(fake_game), "--out", str(tmp_path / "out")])
+        assert result.exit_code == 4, cmd
+        assert "not installed" in result.stderr
+    assert not (tmp_path / "out").exists()
+
+
+def test_export_failures_exit_5(
+    fake_game: Path, tmp_path: Path, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("shutil.which", lambda name: None)
+    result = runner.invoke(cli.app, ["ost", "--game", str(fake_game), "--out", str(tmp_path), "--format", "flac"])
+    assert result.exit_code == 5
+    assert "ffmpeg is needed" in result.stderr
+    monkeypatch.setattr(ost, "plan_tracks", lambda *a: ([], []))
+    result = runner.invoke(cli.app, ["ost", "--game", str(fake_game), "--out", str(tmp_path)])
+    assert result.exit_code == 5
+    assert "No soundtrack tracks found" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (["artbook", "--quality", "0"], "--quality"),
+        (["artbook", "--format", "gif"], "--format"),
+        (["ost", "--loops", "0"], "--loops"),
+        (["ost", "--fade", "-1"], "--fade"),
+        (["ost", "--cover", "missing.png"], "--cover"),
+        (["ost", "--cover", "{readme}", "--no-cover"], "cannot be combined with --no-cover"),
+        (["ost", "--cover", "{readme}"], "is not a readable image"),
+        (["ost", "--out", "{game}/sub"], "refusing to write into the game folder"),
+    ],
+)
+def test_bad_options_exit_2(fake_game: Path, runner: CliRunner, args: list[str], message: str) -> None:
+    readme = Path(__file__).parents[1] / "README.md"
+    args = [a.format(readme=readme, game=fake_game) for a in args]
+    result = runner.invoke(cli.app, [*args, "--game", str(fake_game)])
+    assert result.exit_code == 2, result.output
+    assert message in result.stderr
+    assert not (fake_game / "sub").exists()
