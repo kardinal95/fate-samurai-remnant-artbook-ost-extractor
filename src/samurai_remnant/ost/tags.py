@@ -84,4 +84,5 @@ def write(path: Path, fmt: Format, t: Track, album: Album, cover: bytes | None) 
         id3.add(TPOS(encoding=3, text=f"{t.disc}/{t.disc_total}"))
     if cover:
         id3.add(APIC(encoding=3, mime="image/jpeg", type=3, desc="Cover", data=cover))
+    id3.update_to_v23()  # TDRC is v2.4 only; this turns it into TYER, which v2.3 readers know
     id3.save(path, v2_version=3)
