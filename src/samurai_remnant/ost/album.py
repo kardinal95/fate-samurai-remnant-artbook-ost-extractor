@@ -42,6 +42,15 @@ def load_album() -> Album:
     return album
 
 
+def game_title(table: list[str], cue: str) -> str | None:
+    """The game's title for ``cue`` in one language's table; ``None`` if it has no usable one
+    (missing, empty, dropped by the reader, or a placeholder such as ``bgm074``)."""
+    idx = int(cue[3:])
+    if idx < len(table) and table[idx] and not table[idx].startswith("bgm"):
+        return table[idx]
+    return None
+
+
 def _find_sounds(streams: list[Path]) -> dict[int, Sound]:
     found: dict[int, Sound] = {}
     for path in streams:
@@ -66,10 +75,7 @@ def plan_tracks(inst: Install, lang: Lang = Lang.EN, extras: bool = False) -> tu
         per_disc[t["disc"]] = per_disc.get(t["disc"], 0) + 1
 
     def title_for(cue: str, fallback: str) -> str:
-        idx = int(cue[3:])
-        if idx < len(table) and table[idx] and not table[idx].startswith("bgm"):
-            return table[idx]
-        return fallback
+        return game_title(table, cue) or fallback
 
     out: list[Track] = []
     for t in album["tracks"]:

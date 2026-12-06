@@ -1,7 +1,7 @@
 # Fate/Samurai Remnant — Deluxe DLC extractor
 
 Exports the **Digital Artbook & Soundtrack** DLC (Steam app 2426930) from an installed
-copy of Fate/Samurai Remnant (PC, tested on v1.3.2):
+copy of Fate/Samurai Remnant (PC; tested on v1.3.2, and on Steam build 15597839):
 
 - the **artbook** as one PDF, or as an offline HTML viewer laid out like the in-game
   artbook (category tabs, thumbnail grid, full-screen pages, keyboard navigation);
@@ -28,7 +28,7 @@ uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-ex
 The examples below shorten that to `fsr-extract`:
 
 ```powershell
-fsr-extract info                      # detect the DLC, count pages and tracks
+fsr-extract info                      # detect the DLC, check the game data, count pages and tracks
 fsr-extract artbook --format pdf      # -> output\Fate Samurai Remnant - Digital Artbook.pdf
 fsr-extract artbook --format html     # -> output\artbook\index.html
 fsr-extract ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
@@ -43,6 +43,14 @@ fsr-extract ost                       # -> output\Fate Samurai Remnant OST\Disc 
 The game folder is found automatically: the Steam client's folder (from the Windows
 registry, or the standard install folders) and every library in its `libraryfolders.vdf`.
 If that fails, pass `--game DIR` or set `FSR_GAME_DIR`.
+
+Before anything is written, every command checks the game data it is about to read, which
+takes about a second. Data it cannot read stops it with exit code 6 and a list of every
+problem. Data that is readable but differs from the tested install, for example after a
+game update adds pages or music, gives a warning that says what differs, and the export
+goes on. `info` shows the installed Steam build next to the one this version was tested on.
+An export only lands in `--out` once it is complete, so a failure leaves no half-written
+album or artbook behind.
 
 Common options (they go after the command; `fsr-extract COMMAND --help` lists them all):
 
@@ -68,7 +76,7 @@ Exit codes:
 | 3 | game folder not found, or not a Fate/Samurai Remnant install |
 | 4 | the Digital Artbook & Soundtrack DLC is not installed |
 | 5 | export failed: ffmpeg missing or failing, no tracks found |
-| 6 | a game archive is corrupt or holds unexpected data (e.g. a sprite name that is not a plain file name) |
+| 6 | game data this version cannot read: corrupt, tampered with, or changed by a game update (the message lists every problem) |
 
 ## How it works
 
@@ -130,6 +138,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
 ```
 src/samurai_remnant/
   cli.py          the fsr-extract commands: options, progress bars, error messages
+  analyze.py      the checks run before every command: errors, and warnings for drift from the tested build
   artbook.py      artbook pages: naming, book order, PDF / HTML viewer / image export
   ost/            soundtrack export
     album.py        tracklist (data/ost.json) matched to game sounds and titles; default cover
@@ -137,7 +146,8 @@ src/samurai_remnant/
     ffmpeg.py       decoding and album-style loop rendering
     tags.py         Vorbis comments, ID3 and cover art
     format.py       the audio output formats
-  install.py      find the game (Steam libraries, FSR_GAME_DIR) and detect what is installed
+  staging.py      exports are written to a temporary folder and moved into place when complete
+  install.py      find the game (Steam libraries, FSR_GAME_DIR), its Steam build, and what is installed
   layout.py       where files sit in the game folder
   formats/        readers for the engine's files (see docs/FORMATS.md)
     fdata.py        .fdata archives, IDRK entries, root.rdx
@@ -148,7 +158,7 @@ src/samurai_remnant/
   data/           ost.json (album map), viewer.html (artbook viewer template)
 ```
 
-Imports point downward: `cli` → `ost` → `artbook`, `install` → `layout`, `formats`; `formats/`
+Imports point downward: `cli` → `analyze` → `ost` → `artbook`, `install` → `layout`, `formats`; `formats/`
 and `layout.py` import nothing else from the package. Two rules keep it that way:
 
 - Readers in `formats/` take a file path or bytes and know nothing about the install or the DLC.

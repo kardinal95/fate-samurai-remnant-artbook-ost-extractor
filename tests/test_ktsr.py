@@ -1,3 +1,4 @@
+import struct
 from pathlib import Path
 
 import pytest
@@ -26,3 +27,40 @@ def test_a_sound_that_is_not_ogg_is_a_bad_archive(tmp_path: Path) -> None:
     (sound,) = ktsr.sounds(path)
     with pytest.raises(BadArchive, match="not KOVS-wrapped Ogg"):
         sound.ogg()
+
+
+def _patched(path: Path, offset: int, value: bytes) -> Path:
+    data = bytearray(path.read_bytes())
+    data[offset : offset + len(value)] = value
+    path.write_bytes(bytes(data))
+    return path
+
+
+RECORD = 0x88  # the first record; its header is u32 type, size, sound id, header size
+
+
+def test_a_record_past_the_end_of_the_file_is_a_bad_archive(tmp_path: Path) -> None:
+    write_stream(path := tmp_path / "stream.file", {"bgm001": 0})
+    _patched(path, RECORD + 4, struct.pack("<I", 1 << 30))
+    with pytest.raises(BadArchive, match="bad record size at 0x88"):
+        list(ktsr.sounds(path))
+
+
+def test_a_sound_past_its_record_is_a_bad_archive(tmp_path: Path) -> None:
+    write_stream(path := tmp_path / "stream.file", {"bgm001": 0})
+    _patched(path, RECORD + 0x20 + 4, struct.pack("<I", 0xFFFFFFFF))  # the KOVS ogg size
+    with pytest.raises(BadArchive, match="runs past its record"):
+        list(ktsr.sounds(path))
+
+
+def test_a_kovs_header_past_the_record_head_is_not_read(tmp_path: Path) -> None:
+    write_stream(path := tmp_path / "stream.file", {"bgm001": 0})
+    _patched(path, RECORD + 12, struct.pack("<I", 0x3C))
+    _patched(path, RECORD + 0x3C, b"KOVS")  # used to end in struct.error
+    assert list(ktsr.sounds(path)) == []
+
+
+def test_head_is_the_unscrambled_start_of_the_stream(tmp_path: Path) -> None:
+    write_stream(path := tmp_path / "stream.file", {"bgm001": 0})
+    (sound,) = ktsr.sounds(path)
+    assert sound.head() == b"OggS" and sound.head(8) == FAKE_OGG[:8]

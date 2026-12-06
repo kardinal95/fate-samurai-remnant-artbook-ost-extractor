@@ -52,9 +52,10 @@ def write_stream(path: Path, cues: dict[str, int], ogg: bytes = FAKE_OGG) -> Non
     path.write_bytes(b"\0" * 0x48 + b"KTSR" + b"\0" * 0x3C + records + b"\0" * 0x40)
 
 
-def title_table(lang: str) -> bytes:
-    """A 160-entry music-title table whose entry i reads ``"<lang> <i>"``."""
-    strings = [f"{lang} {i}".encode() + b"\0" for i in range(gametext.TABLE_SIZE)]
+def title_table(lang: str, overrides: dict[int, str] | None = None) -> bytes:
+    """A 160-entry music-title table whose entry i reads ``"<lang> <i>"``, or ``overrides[i]``."""
+    texts = [(overrides or {}).get(i, f"{lang} {i}") for i in range(gametext.TABLE_SIZE)]
+    strings = [text.encode() + b"\0" for text in texts]
     offsets: list[int] = []
     pos = 16 + 4 * gametext.TABLE_SIZE
     for i, text in enumerate(strings):
@@ -64,7 +65,8 @@ def title_table(lang: str) -> bytes:
     return header + struct.pack(f"<{len(offsets)}I", *offsets) + b"".join(strings)
 
 
-def write_titles(game: Path, langs: tuple[str, ...] = gametext.LANGS) -> None:
+def write_titles(game: Path, langs: tuple[str, ...] = gametext.LANGS, overrides: dict[int, str] | None = None) -> None:
+    """The title archive with one table per language; ``overrides`` replaces entries in every table."""
     archive = game / layout.TEXT_ARCHIVE
     archive.parent.mkdir(parents=True, exist_ok=True)
-    archive.write_bytes(b"bgm_mv00\0" + b"".join(title_table(lang) for lang in langs))
+    archive.write_bytes(b"bgm_mv00\0" + b"".join(title_table(lang, overrides) for lang in langs))

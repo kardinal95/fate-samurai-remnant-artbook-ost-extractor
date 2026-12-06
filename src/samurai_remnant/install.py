@@ -18,6 +18,8 @@ from .layout import (
     DATA_DIR,
     GAME_FOLDER,
     ROOT_RDX,
+    STEAM_APP_ID,
+    TESTED_BUILD,
     TEXT_ARCHIVE,
 )
 
@@ -29,6 +31,7 @@ class Install:
     """What was found in a game folder."""
 
     root: Path
+    build: int | None = None  # Steam build id, when the game sits in a Steam library
     artbook_archive: Path | None = None
     artbook_is_4k: bool = False
     bgm_streams: list[Path] = field(default_factory=list)
@@ -87,12 +90,23 @@ def find_game_dir() -> Path | None:
     return None
 
 
+def steam_build(root: Path) -> int | None:
+    """The build id in the Steam manifest of a game in ``<library>/steamapps/common/``, if any."""
+    manifest = root.parent.parent / f"appmanifest_{STEAM_APP_ID}.acf"
+    try:
+        text = manifest.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    m = re.search(r'"buildid"\s+"(\d+)"', text)
+    return int(m.group(1)) if m else None
+
+
 def open_install(root: Path) -> Install:
     """Inspect a game folder. Raises ``GameNotFound`` if it is not the game."""
     rdx = root / ROOT_RDX
     if not rdx.is_file():
         raise GameNotFound(f"{root} does not look like a Fate/Samurai Remnant install (missing {ROOT_RDX.as_posix()}).")
-    inst = Install(root=root)
+    inst = Install(root=root, build=steam_build(root))
     groups = read_rdx_groups(rdx)
     for name, group in groups.items():
         if group != 0xFF and (root / DATA_DIR / name).is_file():
@@ -114,6 +128,12 @@ def open_install(root: Path) -> Install:
 def describe(inst: Install) -> str:
     """A short human-readable report of what the install contains."""
     lines = [f"Game folder: {inst.root}"]
+    if inst.build is None:
+        lines.append("Steam build: unknown (no Steam manifest next to the game folder)")
+    elif inst.build == TESTED_BUILD:
+        lines.append(f"Steam build: {inst.build} (the build this version was tested on)")
+    else:
+        lines.append(f"Steam build: {inst.build} (this version was tested on {TESTED_BUILD})")
     if inst.artbook_archive:
         res = "4K" if inst.artbook_is_4k else "2K only"
         lines.append(f"Digital Artbook & Soundtrack DLC: installed ({res} pages in {inst.artbook_archive.name})")

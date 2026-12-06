@@ -13,6 +13,7 @@ Five tables appear in this order: ja, en, ko, zh-Hans, zh-Hant.
 
 from __future__ import annotations
 
+import re
 import struct
 from enum import StrEnum
 from pathlib import Path
@@ -32,6 +33,9 @@ class Lang(StrEnum):
 
 LANGS = tuple(Lang)
 _ANCHOR = b"bgm_mv00\0"
+# Control characters and bidi overrides: no real title has them, and in a title they could
+# drive the terminal or disguise a file name. Such a title is dropped (read as empty).
+_UNSAFE = re.compile("[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 
 def _parse(data: bytes, pos: int) -> list[str] | None:
@@ -52,9 +56,10 @@ def _parse(data: bytes, pos: int) -> list[str] | None:
         if e < 0:
             return None
         try:
-            out.append(data[s:e].decode("utf-8"))
+            text = data[s:e].decode("utf-8")
         except UnicodeDecodeError:
             return None
+        out.append("" if _UNSAFE.search(text) else text)
     return out
 
 
