@@ -16,9 +16,10 @@ import img2pdf
 from PIL import Image
 
 from . import Progress
-from .errors import BadArchive
+from .errors import BadArchive, ExportError
 from .formats import g1t
 from .formats.fdata import TYPE_G1T, TYPE_SPRITE, Entry, entries
+from .staging import staged, staged_file
 
 # Section prefix in the sprite name -> display title (as in the in-game menu).
 SECTIONS = {
@@ -102,6 +103,14 @@ def book_pages(pages: list[Page]) -> list[Page]:
     return [p for p in pages if p.section != "bg"]
 
 
+def _require_book(pages: list[Page]) -> list[Page]:
+    """The book pages; raises ``ExportError`` when there are none, before anything is written."""
+    book = book_pages(pages)
+    if not book:
+        raise ExportError("No artbook pages found.")
+    return book
+
+
 def _iter_images(pages: list[Page], progress: Progress | None) -> Iterator[tuple[Page, Image.Image]]:
     for i, p in enumerate(pages, 1):
         if progress:
@@ -114,15 +123,16 @@ def export_pdf(pages: list[Page], out: Path, quality: int = 92, progress: Progre
 
     Each page is written to a temporary JPEG as soon as it is decoded, and img2pdf embeds
     those files without re-encoding, so only one decoded page is held in memory at a time.
+    ``out`` is replaced only once the PDF is complete.
     """
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="fsr-artbook-") as tmp:
+    book = _require_book(pages)
+    with tempfile.TemporaryDirectory(prefix="fsr-artbook-") as tmp, staged_file(out) as partial:
         jpegs = []
-        for i, (_, im) in enumerate(_iter_images(book_pages(pages), progress)):
+        for i, (_, im) in enumerate(_iter_images(book, progress)):
             path = Path(tmp) / f"{i:04d}.jpg"
             im.convert("RGB").save(path, quality=quality, dpi=(300, 300))
             jpegs.append(str(path))
-        with out.open("wb") as f:
+        with partial.open("wb") as f:
             img2pdf.convert(
                 jpegs, outputstream=f, title="Fate/Samurai Remnant Digital Artbook",
                 author="KOEI TECMO GAMES / TYPE-MOON", subject="Digital Artbook",
@@ -132,25 +142,33 @@ def export_pdf(pages: list[Page], out: Path, quality: int = 92, progress: Progre
 
 def export_images(pages: list[Page], out_dir: Path, fmt: Format = Format.PNG, quality: int = 92,
                   progress: Progress | None = None) -> list[Path]:
-    """Write each book page as a loose ``png`` or ``jpg`` file named after its sprite."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    written = []
-    for p, im in _iter_images(book_pages(pages), progress):
-        path = out_dir / f"{p.name}.{fmt}"
-        if fmt == "png":
-            im.save(path, compress_level=6)
-        else:
-            im.convert("RGB").save(path, quality=quality)
-        written.append(path)
-    return written
+    """Write each book page as a loose ``png`` or ``jpg`` file named after its sprite.
+    The files reach ``out_dir`` only once every page is written."""
+    book = _require_book(pages)
+    with staged(out_dir) as tmp:
+        for p, im in _iter_images(book, progress):
+            path = tmp / f"{p.name}.{fmt}"
+            if fmt == "png":
+                im.save(path, compress_level=6)
+            else:
+                im.convert("RGB").save(path, quality=quality)
+    return [out_dir / f"{p.name}.{fmt}" for p in book]
 
 
 def export_html(pages: list[Page], out_dir: Path, quality: int = 90, progress: Progress | None = None) -> Path:
     """Write an offline viewer modelled on the in-game artbook: section tabs,
-    a thumbnail list, a full-screen page view with keyboard/mouse navigation."""
+    a thumbnail list, a full-screen page view with keyboard/mouse navigation.
+    The files reach ``out_dir`` only once the whole viewer is written."""
+    _require_book(pages)
+    with staged(out_dir) as tmp:
+        _write_html(pages, tmp, quality, progress)
+    return out_dir / "index.html"
+
+
+def _write_html(pages: list[Page], out_dir: Path, quality: int, progress: Progress | None) -> None:
     img_dir, thumb_dir = out_dir / "pages", out_dir / "thumbs"
-    img_dir.mkdir(parents=True, exist_ok=True)
-    thumb_dir.mkdir(parents=True, exist_ok=True)
+    img_dir.mkdir()
+    thumb_dir.mkdir()
     data: dict[str, list[dict[str, str]]] = {k: [] for k in SECTIONS}
     backgrounds: list[str] = []
     for p, im in _iter_images(pages, progress):
@@ -169,6 +187,4 @@ def export_html(pages: list[Page], out_dir: Path, quality: int = 90, progress: P
     data_js = json.dumps({"sections": sections, "backgrounds": backgrounds}).replace("<", r"\u003c")
     page = template.replace("/*DATA*/", data_js)
     page = page.replace("{{TITLE}}", html.escape("Fate/Samurai Remnant — Digital Artbook"))
-    index = out_dir / "index.html"
-    index.write_text(page, encoding="utf-8")
-    return index
+    (out_dir / "index.html").write_text(page, encoding="utf-8")

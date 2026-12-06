@@ -11,7 +11,7 @@ from mutagen.id3 import ID3
 
 from fakes import FAKE_OGG, RED_BC1, texture, write_stream
 from samurai_remnant import install, ost
-from samurai_remnant.errors import ExportError
+from samurai_remnant.errors import BadArchive, ExportError
 from samurai_remnant.formats import g1t, ktsr
 
 
@@ -108,3 +108,17 @@ def test_mp3_tags_are_written_as_id3(tmp_path: Path) -> None:
     raw = path.read_bytes()
     assert raw.startswith(b"ID3\x03")
     assert b"TYER" in raw and b"TDRC" not in raw  # TDRC is v2.4 only; v2.3 readers would drop the date
+
+
+def test_a_stream_mutagen_cannot_read_is_a_bad_archive_and_writes_nothing(tmp_path: Path) -> None:
+    track = _track(tmp_path)  # FAKE_OGG starts with OggS but is no Vorbis stream
+    with pytest.raises(BadArchive, match=r"stream1\.file: cue bgm001 is not a readable Ogg Vorbis stream"):
+        ost.export([track], tmp_path / "out", ost.Format.OGG, cover=b"jpeg")
+    assert not (tmp_path / "out").exists()
+    assert not [p for p in tmp_path.iterdir() if p.name.endswith(".partial")]
+
+
+def test_long_titles_are_cut_to_a_safe_file_name() -> None:
+    name = ost.writer.safe_name("x" * 300)
+    assert name == "x" * ost.writer.MAX_NAME
+    assert ost.writer.safe_name("a" * 119 + " . b") == "a" * 119
