@@ -109,6 +109,14 @@ refuse binary files (game data and exports never belong in the repo), run gitlea
 installed, and then run lint, mypy and the locked tests. The tests check the working tree, not
 only the staged changes; `git commit --no-verify` skips the hooks.
 
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
+
+- the locked and unlocked tests on Windows and Linux, for 3.14 and 3.15;
+- lint, mypy and the security env;
+- the hooks' path, game-file and commit-message checks on the pushed commits, so commits made
+  with `--no-verify` or in a clone without the hooks are still checked;
+- gitleaks over the whole history.
+
 | tox env | What it runs |
 |---|---|
 | `3.14`, `3.15` | pytest with coverage on the versions in `uv.lock`; fails under 70 % |

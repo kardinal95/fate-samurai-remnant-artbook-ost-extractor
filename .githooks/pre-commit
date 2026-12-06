@@ -1,14 +1,12 @@
 #!/bin/sh
 # Runs before every commit; enable once per clone with: git config core.hooksPath .githooks
-# Skip with: git commit --no-verify
+# Skip with: git commit --no-verify. CI runs checks 1 to 3 again on every push.
 
 . "$(dirname "$0")/leaks.sh"
 
-# 1. Leak guard: refuse staged lines that look like local paths or private tooling.
-leaks=$(git diff --cached -U0 --no-color --diff-filter=ACMR -- . ':(exclude).githooks' \
-    | awk '/^\+\+\+ b\// { f = substr($0, 7); next } /^\+/ { print f ": " substr($0, 2) }' \
-    | grep -E "$LEAK_RE")
-names=$(git diff --cached --name-only --diff-filter=ACR | grep -E "$LEAK_RE")
+# 1. Leak guard: refuse staged lines or file names that look like local paths or private tooling.
+leaks=$(leak_lines --cached)
+names=$(leak_names --cached)
 if [ -n "$leaks$names" ]; then
     echo "pre-commit: these staged lines or file names look like local paths or private tooling:" >&2
     [ -n "$leaks" ] && echo "$leaks" >&2
@@ -17,12 +15,8 @@ if [ -n "$leaks$names" ]; then
     exit 1
 fi
 
-# 2. Game files and exports: the repo holds only text, so refuse any staged binary file
-#    (git counts no lines for those) and the game's and the exports' file types.
-media=$( (git diff --cached --numstat --diff-filter=ACMR | awk -F '\t' '$1 == "-" { print $3 }'
-          git diff --cached --name-only --diff-filter=ACMR \
-              | grep -iE '\.(fdata|file|rdb|rdx|bin|g1t|ktsr|kvs|ogg|flac|mp3|wav|png|jpe?g|dds|pdf|m3u8?)$') \
-        | sort -u)
+# 2. Game files and exports.
+media=$(media_files --cached)
 if [ -n "$media" ]; then
     echo "pre-commit: these staged files look like game data or exported output:" >&2
     echo "$media" >&2
