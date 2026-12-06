@@ -1,5 +1,7 @@
 """The fsr-extract commands end to end, run against the synthetic install from conftest."""
 
+import io
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -125,7 +127,7 @@ def test_a_corrupt_texture_exits_6_without_a_traceback(fake_game: Path, tmp_path
 def test_export_failures_exit_5(
     fake_game: Path, tmp_path: Path, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("shutil.which", lambda name: None)
+    monkeypatch.setenv("PATH", "")
     result = runner.invoke(cli.app, ["ost", "--game", str(fake_game), "--out", str(tmp_path), "--format", "flac"])
     assert result.exit_code == 5
     assert "ffmpeg is needed" in result.stderr
@@ -155,3 +157,13 @@ def test_bad_options_exit_2(fake_game: Path, runner: CliRunner, args: list[str],
     assert result.exit_code == 2, result.output
     assert message in result.stderr
     assert not (fake_game / "sub").exists()
+
+
+def test_redirected_output_is_utf8(monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = io.BytesIO()
+    redirected = io.TextIOWrapper(raw, encoding="cp1252")  # a Windows console's code page, written to a file
+    monkeypatch.setattr(sys, "stdout", redirected)
+    cli._utf8_when_redirected()
+    sys.stdout.write("英霊剣豪")
+    redirected.flush()
+    assert raw.getvalue().decode("utf-8") == "英霊剣豪"

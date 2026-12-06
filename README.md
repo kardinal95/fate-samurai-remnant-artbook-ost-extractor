@@ -15,7 +15,8 @@ Run it on your own install, for your own use.
 ## Usage
 
 Requires [uv](https://docs.astral.sh/uv/). `ffmpeg` on `PATH` is needed only for
-FLAC/MP3 output or album-style loop rendering.
+FLAC/MP3 output or album-style loop rendering. Only `PATH` is searched, never the current
+folder, and on Windows only `ffmpeg.exe` counts (not a `.bat` or `.cmd` wrapper).
 
 Run it with `uvx` straight from GitHub; no clone is needed. The command is `fsr-extract`,
 so `--from` names the repository it comes from:
@@ -99,15 +100,19 @@ The tests use small synthetic game files, so they need no game install.
 ```powershell
 uv sync                   # dev tools, including tox and tox-uv
 uv run tox                # every check below
-uv run tox -e tests       # one check; arguments after -- go to pytest or ruff
-git config core.hooksPath .githooks   # once per clone: run lint, mypy and tests before each commit
+uv run tox -e 3.14        # one check; arguments after -- go to pytest or ruff
+git config core.hooksPath .githooks   # once per clone: enable the commit hooks below
 ```
 
-The pre-commit hook checks the working tree, not only the staged changes; `git commit --no-verify` skips it.
+The hooks refuse staged lines, file names and commit messages that look like local paths,
+refuse binary files (game data and exports never belong in the repo), run gitleaks when it is
+installed, and then run lint, mypy and the locked tests. The tests check the working tree, not
+only the staged changes; `git commit --no-verify` skips the hooks.
 
 | tox env | What it runs |
 |---|---|
-| `tests` | pytest with coverage; fails under 70 % |
+| `3.14`, `3.15` | pytest with coverage on the versions in `uv.lock`; fails under 70 % |
+| `unlocked-3.14`, `unlocked-3.15` | the same tests on the newest dependencies `pyproject.toml` allows, which is what a `uvx` install gets; needs network |
 | `mypy` | `mypy --strict` over `src` and `tests` |
 | `lint` | `ruff check` |
 | `security` | bandit and pip-audit (locked runtime dependencies); reports only, never fails the run |

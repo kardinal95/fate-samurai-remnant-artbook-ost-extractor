@@ -1,6 +1,8 @@
 """Soundtrack planning, rendering and tagging, with synthetic streams and stubbed audio tools."""
 
+import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -46,10 +48,30 @@ def test_loops_render_only_tracks_with_a_loop_point(tmp_path: Path, no_audio_too
 
 
 def test_missing_ffmpeg_fails_before_writing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("shutil.which", lambda name: None)
+    monkeypatch.setenv("PATH", "")
     with pytest.raises(ExportError):
         ost.export([_track(tmp_path)], tmp_path / "out", ost.Format.FLAC)
     assert not (tmp_path / "out").exists()
+
+
+def test_ffmpeg_is_looked_up_on_path_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+    here, bindir = tmp_path / "here", tmp_path / "bin"
+    for folder in (here, bindir):
+        folder.mkdir()
+    for planted in (name, "ffmpeg.bat", "ffmpeg.cmd"):  # what a downloaded folder could carry
+        (here / planted).write_bytes(b"")
+        (here / planted).chmod(0o755)
+    monkeypatch.chdir(here)
+    monkeypatch.setenv("PATH", os.pathsep.join(["", ".", "here"]))
+    with pytest.raises(ExportError, match="ffmpeg is needed"):
+        ost.ffmpeg.find()
+    (bindir / "ffmpeg.bat").write_bytes(b"")
+    exe = bindir / name
+    exe.write_bytes(b"")
+    exe.chmod(0o755)
+    monkeypatch.setenv("PATH", os.pathsep.join([".", f'"{bindir}"']))
+    assert ost.ffmpeg.find() == str(exe)
 
 
 def test_render_builds_the_loop_filter_and_wraps_ffmpeg_errors(
@@ -83,3 +105,6 @@ def test_mp3_tags_are_written_as_id3(tmp_path: Path) -> None:
     assert tags["TCOM"].text == ["Artist"]  # composer is the artist without the featured singer
     assert tags["TRCK"].text == ["1/2"]
     assert tags["APIC:Cover"].data == cover
+    raw = path.read_bytes()
+    assert raw.startswith(b"ID3")
+    assert b"TYER" in raw and b"TDRC" not in raw  # TDRC is v2.4 only; v2.3 readers would drop the date
