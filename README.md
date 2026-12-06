@@ -100,15 +100,16 @@ The tests use small synthetic game files, so they need no game install.
 ```powershell
 uv sync                   # dev tools, including tox and tox-uv
 uv run tox                # every check below
-uv run tox -e tests       # one check; arguments after -- go to pytest or ruff
-git config core.hooksPath .githooks   # once per clone: run lint, mypy and tests before each commit
+uv run tox -e 3.14        # one check; arguments after -- go to pytest or ruff
+git config core.hooksPath .githooks   # once per clone: enable the commit hooks below
 ```
 
 The pre-commit hook checks the working tree, not only the staged changes; `git commit --no-verify` skips it.
 
 | tox env | What it runs |
 |---|---|
-| `tests` | pytest with coverage; fails under 70 % |
+| `3.14`, `3.15` | pytest with coverage on the versions in `uv.lock`; fails under 70 % |
+| `unlocked-3.14`, `unlocked-3.15` | the same tests on the newest dependencies `pyproject.toml` allows, which is what a `uvx` install gets; needs network |
 | `mypy` | `mypy --strict` over `src` and `tests` |
 | `lint` | `ruff check` |
 | `security` | bandit and pip-audit (locked runtime dependencies); reports only, never fails the run |
