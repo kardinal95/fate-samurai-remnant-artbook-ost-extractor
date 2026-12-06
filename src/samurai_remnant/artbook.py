@@ -58,17 +58,39 @@ class Page:
         except BadArchive as e:
             raise BadArchive(f"{self._tex.path.name}, page {self.name}: {e}") from None
 
+    def check(self) -> g1t.Texture:
+        """Check the page's texture header and crop without unpacking its pixels.
+        Raises ``BadArchive`` for what ``image`` would refuse on the same grounds."""
+        try:
+            tex = g1t.header(self._tex.read_head(g1t.HEADER_BYTES), self._tex.size)
+            self._sprite.box(tex.width, tex.height)
+        except BadArchive as e:
+            raise BadArchive(f"{self._tex.path.name}, page {self.name}: {e}") from None
+        return tex
+
 
 def _order_key(name: str) -> tuple[int | str, ...]:
     return tuple(int(x) if x.isdigit() else x for x in re.split(r"(\d+)", name))
 
 
-def scan_pages(archive: Path) -> list[Page]:
+@dataclass
+class Scan:
+    """What ``scan`` found in an artbook archive."""
+
+    pages: list[Page]  # book pages and backgrounds, in book order
+    skipped: list[str]  # sprite names outside the known sections, in archive order
+
+
+def scan(archive: Path) -> Scan:
     """List artbook pages in book order. Each G1T is followed by its sprite record.
 
-    Raises ``BadArchive`` for a sprite name that is not plain letters, digits and underscores.
+    Raises ``BadArchive`` for a sprite record ``g1t.read_sprite`` refuses or larger than
+    ``g1t.MAX_SPRITE_RECORD``, a sprite name that is not plain letters, digits and
+    underscores, or two sprites whose names differ only in case (they would share a file).
     """
     pages: list[Page] = []
+    skipped: list[str] = []
+    seen: set[str] = set()
     pending: Entry | None = None
     for e in entries(archive):
         if e.type == TYPE_G1T:
@@ -78,6 +100,8 @@ def scan_pages(archive: Path) -> list[Page]:
             continue
         tex, pending = pending, None
         try:
+            if e.size > g1t.MAX_SPRITE_RECORD:
+                raise BadArchive(f"sprite record too large ({e.size} bytes)")
             sprite = g1t.read_sprite(e.read())
         except BadArchive as err:
             raise BadArchive(f"{archive.name}: entry at 0x{e.offset:x}: {err}") from None
@@ -86,16 +110,25 @@ def scan_pages(archive: Path) -> list[Page]:
         name = sprite.name
         if not SAFE_NAME.fullmatch(name):
             raise BadArchive(f"{archive.name}: unexpected sprite name {name!r}")
+        if name.casefold() in seen:
+            raise BadArchive(f"{archive.name}: sprite name {name!r} appears twice")
+        seen.add(name.casefold())
         if name.startswith(BACKGROUND_PREFIX):
             section = "bg"
         else:
             m = re.match(r"stl_(\d\d_[A-Za-z]+)_", name)
             if not m or m.group(1) not in SECTIONS:
+                skipped.append(name)
                 continue
             section = m.group(1)
         pages.append(Page(name, section, _order_key(name), tex, sprite))
     pages.sort(key=lambda p: p.order)
-    return pages
+    return Scan(pages, skipped)
+
+
+def scan_pages(archive: Path) -> list[Page]:
+    """The pages and backgrounds of ``scan``, in book order."""
+    return scan(archive).pages
 
 
 def book_pages(pages: list[Page]) -> list[Page]:

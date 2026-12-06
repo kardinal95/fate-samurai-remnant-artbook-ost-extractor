@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 from typer.testing import CliRunner
 
-from fakes import FAKE_OGG, RED_BC1, idrk, sprite, texture, write_artbook
+from fakes import FAKE_OGG, RED_BC1, idrk, sprite, texture, write_artbook, write_stream
 from samurai_remnant import __version__, cli, layout, ost
 from samurai_remnant.formats.fdata import TYPE_G1T, TYPE_SPRITE
 
@@ -167,3 +167,20 @@ def test_redirected_output_is_utf8(monkeypatch: pytest.MonkeyPatch) -> None:
     sys.stdout.write("英霊剣豪")
     redirected.flush()
     assert raw.getvalue().decode("utf-8") == "英霊剣豪"
+
+
+def test_info_lists_unreadable_game_data_and_exits_6(fake_game: Path, runner: CliRunner) -> None:
+    write_stream(fake_game / layout.BGM_STREAMS[0], {"bgm004": 0}, ogg=b"RIFF" + FAKE_OGG[4:])
+    result = runner.invoke(cli.app, ["info", "--game", str(fake_game)])
+    assert result.exit_code == 6
+    assert "Steam build: unknown" in result.stdout
+    assert "cannot read this game data:" in result.stderr
+    assert "0x272c6efb.file: cue bgm004 is not KOVS-wrapped Ogg" in result.stderr
+    assert "Artbook pages:" not in result.stdout
+
+
+def test_exports_warn_about_drift_and_go_on(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
+    result = runner.invoke(cli.app, ["artbook", "--game", str(fake_game), "--out", str(tmp_path / "out")])
+    assert result.exit_code == 0, result.output
+    assert "warning: 0x8ac3603e.fdata: 3 artbook pages" in result.stdout
+    assert (tmp_path / "out" / "Fate Samurai Remnant - Digital Artbook.pdf").is_file()

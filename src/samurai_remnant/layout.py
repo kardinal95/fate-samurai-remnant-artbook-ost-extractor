@@ -7,6 +7,9 @@ is up to the readers in ``formats`` and the exporters that use them.
 from pathlib import Path
 
 GAME_FOLDER = "FateSamuraiRemnant"  # folder name under steamapps/common
+STEAM_APP_ID = 1902690  # its Steam manifest, steamapps/appmanifest_1902690.acf, records the build
+# The Steam build of the install the layout and analyze's expectations were checked on (2026-12-06).
+TESTED_BUILD = 15597839
 DATA_DIR = Path("b6e28c40")
 ROOT_RDX = DATA_DIR / "root.rdx"  # content group of every .fdata archive
 STREAM_DIR = DATA_DIR / "data"  # KTSR stream files

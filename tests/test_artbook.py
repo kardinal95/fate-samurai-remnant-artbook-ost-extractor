@@ -3,9 +3,11 @@ from pathlib import Path
 import pikepdf
 import pytest
 
-from fakes import write_artbook
+from fakes import RED_BC1, idrk, sprite, texture, write_artbook
 from samurai_remnant import artbook, layout
 from samurai_remnant.errors import BadArchive, ExportError
+from samurai_remnant.formats import g1t
+from samurai_remnant.formats.fdata import TYPE_G1T, TYPE_SPRITE
 
 UNSAFE_NAMES = [
     "stl_01_ArtWorks_x/../evil",  # a book page escaping the output folder
@@ -62,3 +64,24 @@ def test_an_artbook_without_book_pages_writes_nothing(tmp_path: Path, fmt: str) 
         else:
             artbook.export_images(pages, out / "pages")
     assert not (tmp_path / "out").exists()
+
+
+def test_scan_refuses_names_that_would_share_a_file(tmp_path: Path) -> None:
+    archive = tmp_path / "artbook.fdata"
+    write_artbook(archive, ["stl_01_ArtWorks_a", "stl_01_ArtWorks_A"])
+    with pytest.raises(BadArchive, match="'stl_01_ArtWorks_A' appears twice"):
+        artbook.scan(archive)
+
+
+def test_scan_refuses_an_oversized_sprite_record(tmp_path: Path) -> None:
+    archive = tmp_path / "artbook.fdata"
+    record = sprite("stl_01_ArtWorks_000") + bytes(g1t.MAX_SPRITE_RECORD)
+    archive.write_bytes(b"PDRK0000" + bytes(8) + idrk(TYPE_G1T, texture(0x59, RED_BC1)) + idrk(TYPE_SPRITE, record))
+    with pytest.raises(BadArchive, match="sprite record too large"):
+        artbook.scan(archive)
+
+
+def test_scan_lists_the_sprites_it_skips(tmp_path: Path) -> None:
+    archive = tmp_path / "artbook.fdata"
+    write_artbook(archive, ["stl_01_ArtWorks_000", "stl_99_Unknown_000", "ui_atlas"])
+    assert artbook.scan(archive).skipped == ["stl_99_Unknown_000", "ui_atlas"]

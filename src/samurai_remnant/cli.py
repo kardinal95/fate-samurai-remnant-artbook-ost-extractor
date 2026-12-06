@@ -19,6 +19,7 @@ from rich.table import Column
 from typer.core import TyperGroup
 
 from . import Progress, __version__, artbook, ost
+from .analyze import analyze
 from .errors import ExportError, FsrError, GameNotFound
 from .formats.gametext import Lang, music_titles
 from .install import ENV_VAR, Install, describe, find_game_dir, open_install
@@ -96,6 +97,14 @@ def _install(game: Path | None) -> Install:
     return open_install(root)
 
 
+def _check(inst: Install, *, pages: bool, soundtrack: bool) -> None:
+    """Run the analysis: print its warnings, and stop with exit code 6 on errors."""
+    report = analyze(inst, pages=pages, soundtrack=soundtrack)
+    for w in report.warnings:
+        console.print(f"[yellow]warning:[/] {escape(w)}")
+    report.raise_errors()
+
+
 def _out_dir(path: Path, game: Path) -> Path:
     """Resolve the output folder, refusing anything inside the game folder."""
     path = path.resolve()
@@ -121,9 +130,10 @@ def _main(
 
 @app.command()
 def info(game: GameOpt = None) -> None:
-    """Detect the DLC and show what can be exported."""
+    """Detect the DLC, check the game data and show what can be exported."""
     inst = _install(game)
     console.print(escape(describe(inst)))
+    _check(inst, pages=True, soundtrack=True)
     titles = music_titles(inst.text_archive) if inst.text_archive else {}
     console.print("Music titles in game text: " + (", ".join(titles) if titles else "not found"))
     if inst.artbook_archive:
@@ -150,8 +160,10 @@ def export_artbook(
 ) -> None:
     """Export the Digital Artbook."""
     inst = _install(game)
-    pages = artbook.scan_pages(inst.require_artbook())
+    archive = inst.require_artbook()
     dest = _out_dir(out, inst.root)
+    _check(inst, pages=True, soundtrack=False)
+    pages = artbook.scan_pages(archive)
     with _progress("Pages") as progress:
         if fmt == artbook.Format.PDF:
             path = artbook.export_pdf(pages, dest / "Fate Samurai Remnant - Digital Artbook.pdf", quality, progress)
@@ -205,6 +217,7 @@ def export_ost(
     # The music is base-game data, but the album is what this DLC sells: export it only for owners.
     inst.require_artbook()
     dest = _out_dir(out, inst.root)
+    _check(inst, pages=cover is None and not no_cover, soundtrack=True)  # the default cover is an artbook page
     tracks, warnings = ost.plan_tracks(inst, lang, extras)
     for w in warnings:
         console.print(f"[yellow]warning:[/] {escape(w)}")
