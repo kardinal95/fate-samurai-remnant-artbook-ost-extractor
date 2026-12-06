@@ -1,5 +1,7 @@
 """The fsr-extract commands end to end, run against the synthetic install from conftest."""
 
+import io
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -155,3 +157,13 @@ def test_bad_options_exit_2(fake_game: Path, runner: CliRunner, args: list[str],
     assert result.exit_code == 2, result.output
     assert message in result.stderr
     assert not (fake_game / "sub").exists()
+
+
+def test_redirected_output_is_utf8(monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = io.BytesIO()
+    redirected = io.TextIOWrapper(raw, encoding="cp1252")  # a Windows console's code page, written to a file
+    monkeypatch.setattr(sys, "stdout", redirected)
+    cli._utf8_when_redirected()
+    sys.stdout.write("英霊剣豪")
+    redirected.flush()
+    assert raw.getvalue().decode("utf-8") == "英霊剣豪"

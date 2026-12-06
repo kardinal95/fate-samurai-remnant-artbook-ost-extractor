@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import io
+import sys
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -28,10 +30,19 @@ console = Console(soft_wrap=True)
 err_console = Console(stderr=True, soft_wrap=True)
 
 
+def _utf8_when_redirected() -> None:
+    """Write UTF-8 to redirected or piped output. Its default is the Windows code page
+    (cp1252, say), which cannot encode the Japanese titles; a console needs no change."""
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper) and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
+
+
 class _Group(TyperGroup):
     """Turns the expected failures into a one-line message and their exit code."""
 
     def invoke(self, ctx: Any) -> Any:
+        _utf8_when_redirected()
         try:
             return super().invoke(ctx)
         except FsrError as e:
