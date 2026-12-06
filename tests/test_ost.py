@@ -106,5 +106,5 @@ def test_mp3_tags_are_written_as_id3(tmp_path: Path) -> None:
     assert tags["TRCK"].text == ["1/2"]
     assert tags["APIC:Cover"].data == cover
     raw = path.read_bytes()
-    assert raw.startswith(b"ID3")
+    assert raw.startswith(b"ID3\x03")
     assert b"TYER" in raw and b"TDRC" not in raw  # TDRC is v2.4 only; v2.3 readers would drop the date
