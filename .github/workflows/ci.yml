@@ -31,7 +31,11 @@ jobs:
         with:
           enable-cache: true
       # The versions in uv.lock, then the newest pyproject allows, as a uvx install from git gets them.
-      - run: uv run --locked tox -e ${{ matrix.python }},unlocked-${{ matrix.python }}
+      # Through env, never ${{ }} inside run:, so no value is pasted into the script as code.
+      - run: uv run --locked tox -e "$PY,unlocked-$PY"
+        shell: bash
+        env:
+          PY: ${{ matrix.python }}
 
   checks:
     name: lint, mypy, security
