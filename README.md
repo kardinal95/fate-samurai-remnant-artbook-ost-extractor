@@ -15,7 +15,8 @@ Run it on your own install, for your own use.
 ## Usage
 
 Requires [uv](https://docs.astral.sh/uv/). `ffmpeg` on `PATH` is needed only for
-FLAC/MP3 output or album-style loop rendering.
+FLAC/MP3 output or album-style loop rendering. Only `PATH` is searched, never the current
+folder, and on Windows only `ffmpeg.exe` counts (not a `.bat` or `.cmd` wrapper).
 
 Run it with `uvx` straight from GitHub; no clone is needed. The command is `fsr-extract`,
 so `--from` names the repository it comes from:

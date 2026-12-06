@@ -125,7 +125,7 @@ def test_a_corrupt_texture_exits_6_without_a_traceback(fake_game: Path, tmp_path
 def test_export_failures_exit_5(
     fake_game: Path, tmp_path: Path, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("shutil.which", lambda name: None)
+    monkeypatch.setenv("PATH", "")
     result = runner.invoke(cli.app, ["ost", "--game", str(fake_game), "--out", str(tmp_path), "--format", "flac"])
     assert result.exit_code == 5
     assert "ffmpeg is needed" in result.stderr

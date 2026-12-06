@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import io
-import shutil
+import os
 import subprocess  # nosec B404
+import sys
 from pathlib import Path
 
 from mutagen.oggvorbis import OggVorbisInfo
@@ -14,13 +15,23 @@ from .format import Format
 
 
 def find() -> str:
-    """The ffmpeg executable on PATH. Raises ``ExportError`` when there is none."""
-    exe = shutil.which("ffmpeg")
-    if not exe:
-        raise ExportError(
-            "ffmpeg is needed for flac/mp3 output and for --loops; install it or use --format ogg --loops 1."
-        )
-    return exe
+    """The ffmpeg executable on PATH. Raises ``ExportError`` when there is none.
+
+    Only absolute PATH entries are searched, never the current folder: on Windows
+    ``shutil.which`` looks there first, so a stray ffmpeg.bat in the folder the tool is
+    run from would be executed. For the same reason only ffmpeg.exe counts on Windows.
+    """
+    name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        folder = entry.strip('"')
+        if not os.path.isabs(folder):  # empty, "." or relative entries resolve against the current folder
+            continue
+        exe = os.path.join(folder, name)
+        if os.path.isfile(exe) and os.access(exe, os.X_OK):
+            return exe
+    raise ExportError(
+        "ffmpeg is needed for flac/mp3 output and for --loops; install it or use --format ogg --loops 1."
+    )
 
 
 def stream_info(ogg: bytes) -> tuple[int, float]:
