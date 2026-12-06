@@ -1,6 +1,6 @@
 [project]
 name = "fate-samurai-remnant-artbook-ost-extractor"
-version = "0.1.1"
+version = "0.1.2"
 description = "Export the Fate/Samurai Remnant Digital Artbook & Soundtrack DLC from an installed copy of the game."
 readme = "README.md"
 license = "MIT"
