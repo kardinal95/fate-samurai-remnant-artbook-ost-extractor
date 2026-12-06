@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 
 class Progress(Protocol):
