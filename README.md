@@ -22,7 +22,7 @@ Run it with `uvx` straight from GitHub; no clone is needed. The command is `fsr-
 so `--from` names the repository it comes from:
 
 ```powershell
-uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.1 fsr-extract info
+uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.2 fsr-extract info
 ```
 
 The examples below shorten that to `fsr-extract`:
@@ -34,10 +34,10 @@ fsr-extract artbook --format html     # -> output\artbook\index.html
 fsr-extract ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
 ```
 
-`@v0.1.1` pins the latest release; leave it off to run the current `main` instead.
+`@v0.1.2` pins the latest release; leave it off to run the current `main` instead.
 `uvx` caches the build, so add `--refresh` once to pick up a newer version. To keep
 `fsr-extract` on your `PATH` instead, run
-`uv tool install git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.1`
+`uv tool install git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.2`
 (add `--reinstall` to update). From a clone, `--from .` works in place of the URL.
 
 The game folder is found automatically: the Steam client's folder (from the Windows
