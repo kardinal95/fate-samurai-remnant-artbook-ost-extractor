@@ -16,3 +16,11 @@ def test_music_titles_need_exactly_one_table_per_language(tmp_path: Path, count:
         assert titles["en"][1] == "t1 1"
     else:
         assert titles == {}
+
+
+def test_titles_with_control_characters_are_dropped(tmp_path: Path) -> None:
+    spoof = "T" + chr(0x1B) + "]0;spoofed" + chr(7)
+    bidi = "evil" + chr(0x202E) + "gpj.exe"
+    write_titles(tmp_path, overrides={4: spoof, 5: bidi, 6: "Fate — 英霊剣豪"})
+    en = gametext.music_titles(tmp_path / layout.TEXT_ARCHIVE)["en"]
+    assert en[4:8] == ["", "", "Fate — 英霊剣豪", "en 7"]

@@ -57,3 +57,26 @@ def test_read_sprite_skips_atlases() -> None:
 def test_read_sprite_rejects_malformed_records(rec: bytes, message: str) -> None:
     with pytest.raises(BadArchive, match=message):
         g1t.read_sprite(rec)
+
+
+def test_header_checks_a_texture_from_its_first_bytes() -> None:
+    data = texture(0x59, RED_BC1, 6)
+    assert g1t.header(data[: g1t.HEADER_BYTES], len(data)) == g1t.header(data) == g1t.Texture(0x59, 64, 64, 32, 2048)
+    with pytest.raises(BadArchive, match="truncated"):
+        g1t.header(data[: g1t.HEADER_BYTES], len(data) - 1)
+
+
+def test_decode_rejects_textures_under_one_block() -> None:
+    with pytest.raises(BadArchive, match=r"too small \(2x2\)"):
+        g1t.decode(texture(0x59, RED_BC1, 1) + bytes(8))  # a whole header, then one block of pixels
+
+
+@pytest.mark.parametrize("rect", [(float("nan"), 0.5), (0.5, float("inf")), (-1.0, 0.5), (0.0, 0.5), (0.5, 1.5)])
+def test_read_sprite_rejects_rects_outside_the_texture(rect: tuple[float, float]) -> None:
+    with pytest.raises(BadArchive, match="rect outside its texture"):
+        g1t.read_sprite(sprite("page", rect))
+
+
+def test_a_sprite_under_one_pixel_cannot_be_cropped() -> None:
+    with pytest.raises(BadArchive, match="under one pixel"):
+        g1t.Sprite("page", (1e-9, 1.0)).crop(g1t.decode(texture(0x59, RED_BC1)))
