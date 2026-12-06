@@ -104,7 +104,10 @@ uv run tox -e 3.14        # one check; arguments after -- go to pytest or ruff
 git config core.hooksPath .githooks   # once per clone: enable the commit hooks below
 ```
 
-The pre-commit hook checks the working tree, not only the staged changes; `git commit --no-verify` skips it.
+The hooks refuse staged lines, file names and commit messages that look like local paths,
+refuse binary files (game data and exports never belong in the repo), run gitleaks when it is
+installed, and then run lint, mypy and the locked tests. The tests check the working tree, not
+only the staged changes; `git commit --no-verify` skips the hooks.
 
 | tox env | What it runs |
 |---|---|

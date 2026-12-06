@@ -2,20 +2,35 @@
 # Runs before every commit; enable once per clone with: git config core.hooksPath .githooks
 # Skip with: git commit --no-verify
 
+. "$(dirname "$0")/leaks.sh"
+
 # 1. Leak guard: refuse staged lines that look like local paths or private tooling.
-#    The patterns stay generic on purpose, since this file is public. It skips itself,
-#    because its own patterns would match.
-leaks=$(git diff --cached -U0 --no-color --diff-filter=ACMR -- . ':(exclude).githooks/pre-commit' \
+leaks=$(git diff --cached -U0 --no-color --diff-filter=ACMR -- . ':(exclude).githooks' \
     | awk '/^\+\+\+ b\// { f = substr($0, 7); next } /^\+/ { print f ": " substr($0, 2) }' \
-    | grep -E '[A-Za-z]:[\]|[\]Users[\]|kb-mcp')  # a drive path, a Windows user folder, the kb tool
-if [ -n "$leaks" ]; then
-    echo "pre-commit: these staged lines look like local paths or private tooling:" >&2
-    echo "$leaks" >&2
+    | grep -E "$LEAK_RE")
+names=$(git diff --cached --name-only --diff-filter=ACR | grep -E "$LEAK_RE")
+if [ -n "$leaks$names" ]; then
+    echo "pre-commit: these staged lines or file names look like local paths or private tooling:" >&2
+    [ -n "$leaks" ] && echo "$leaks" >&2
+    [ -n "$names" ] && echo "$names" >&2
     echo "Remove them, or commit with --no-verify if they are meant to be public." >&2
     exit 1
 fi
 
-# 2. Secret scan of the staged changes, when gitleaks is installed.
+# 2. Game files and exports: the repo holds only text, so refuse any staged binary file
+#    (git counts no lines for those) and the game's and the exports' file types.
+media=$( (git diff --cached --numstat --diff-filter=ACMR | awk -F '\t' '$1 == "-" { print $3 }'
+          git diff --cached --name-only --diff-filter=ACMR \
+              | grep -iE '\.(fdata|file|rdb|rdx|bin|g1t|ktsr|kvs|ogg|flac|mp3|wav|png|jpe?g|dds|pdf|m3u8?)$') \
+        | sort -u)
+if [ -n "$media" ]; then
+    echo "pre-commit: these staged files look like game data or exported output:" >&2
+    echo "$media" >&2
+    echo "The tests build synthetic files at run time; nothing binary belongs in the repo." >&2
+    exit 1
+fi
+
+# 3. Secret scan of the staged changes, when gitleaks is installed.
 if command -v gitleaks >/dev/null 2>&1; then
     gitleaks git --pre-commit --staged --redact --no-banner || exit 1
 else
@@ -23,5 +38,5 @@ else
         "(install: go install github.com/zricethezav/gitleaks/v8@latest)" >&2
 fi
 
-# 3. Lint, types and tests. These check the working tree, not only the staged changes.
+# 4. Lint, types and tests. These check the working tree, not only the staged changes.
 exec uv run tox run-parallel -e lint,mypy,3.14,3.15

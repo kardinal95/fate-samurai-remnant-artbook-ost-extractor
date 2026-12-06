@@ -1,0 +1,13 @@
+#!/bin/sh
+# Refuses commit messages that mention local paths or private tooling (patterns in leaks.sh).
+# Skip with: git commit --no-verify
+
+. "$(dirname "$0")/leaks.sh"
+
+leaks=$(grep -v '^#' "$1" | grep -E "$LEAK_RE")
+if [ -n "$leaks" ]; then
+    echo "commit-msg: these message lines look like local paths or private tooling:" >&2
+    echo "$leaks" >&2
+    echo "Reword them, or commit with --no-verify if they are meant to be public." >&2
+    exit 1
+fi
