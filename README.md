@@ -29,17 +29,17 @@ winget install --id Gyan.FFmpeg.Essentials -e   # optional
 Open a new window so that they are found, then install `fsr-extract` from GitHub:
 
 ```powershell
-uv tool install git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.3
+uv tool install git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.4
 uv tool update-shell   # puts uv's tool folder on PATH if it is not there yet
 ```
 
 If `fsr-extract` is not found afterwards, open a new window once more.
 
-- `@v0.1.3` is the latest release; leave it off to install the current `main`.
+- `@v0.1.4` is the latest release; leave it off to install the current `main`.
 - To update, run the install command again with the new version, or with `--reinstall` for a
   newer `main`.
 - To run the tool once without installing it:
-  `uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.3 fsr-extract info`
+  `uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.4 fsr-extract info`
 - If you install ffmpeg another way, it has to be on `PATH`, on Windows as `ffmpeg.exe`. A copy
   in the current folder, or a `.bat`/`.cmd` wrapper, is not used.
 
