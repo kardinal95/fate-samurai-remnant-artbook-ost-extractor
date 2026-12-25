@@ -1,97 +1,88 @@
 # Fate/Samurai Remnant — Deluxe DLC extractor
 
-Exports the **Digital Artbook & Soundtrack** DLC (Steam app 2426930) from an installed
-copy of Fate/Samurai Remnant (PC; tested on v1.3.2, and on Steam build 15597839):
+Exports the [Digital Artbook & Soundtrack](https://store.steampowered.com/app/2426930/) DLC
+from an installed copy of Fate/Samurai Remnant on PC (tested on game v1.3.2):
 
-- the **artbook** as one PDF, or as an offline HTML viewer laid out like the in-game
-  artbook (category tabs, thumbnail grid, full-screen pages, keyboard navigation);
-- the **soundtrack** as 94 tagged audio files in album order (5 discs: the 89-track
-  OST plus the 5 DLC-chapter tracks), with titles, artists, disc/track numbers,
-  album info and embedded cover art.
+- the **artbook** as one PDF, as page images, or as an offline HTML viewer laid out like the
+  in-game artbook (category tabs, thumbnail grid, full-screen pages, keyboard navigation);
+- the **soundtrack** as the album's 94 tracks on 5 discs (the 89-track OST plus the 5
+  DLC-chapter tracks) in OGG, FLAC or MP3, tagged with titles, artists and disc/track
+  numbers, with cover art and a playlist.
 
-Game files are only read; the tool refuses to write into the game folder.
-Run it on your own install, for your own use.
+Both need the DLC installed; the base game alone is not enough. Game files are only read, and
+the tool refuses to write into the game folder. Run it on your own install, for your own use.
 
-## Usage
+## Install
 
-Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) and
-[Git](https://git-scm.com/downloads), which uv uses to fetch the tool; uv downloads Python
-itself if needed. On Windows, both can be installed from PowerShell (open a new window
-afterwards so they are found):
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and
+[Git](https://git-scm.com/downloads); uv uses Git to fetch the tool, and downloads Python
+itself if needed. [ffmpeg](https://ffmpeg.org/download.html), a free audio converter, is
+needed only for FLAC/MP3 output and `ost --loops`. On Windows, all three can be installed
+from PowerShell:
 
 ```powershell
 winget install --id astral-sh.uv -e
 winget install --id Git.Git -e
+winget install --id Gyan.FFmpeg.Essentials -e   # optional
 ```
 
-FLAC/MP3 output and album-style loops (`ost --format`, `ost --loops`) also need
-[ffmpeg](https://ffmpeg.org/download.html), a free audio converter. On Windows (again, open
-a new window afterwards):
-
-```powershell
-winget install --id Gyan.FFmpeg.Essentials -e
-```
-
-If you install it another way, `ffmpeg` has to be on `PATH`. Only `PATH` is searched, never
-the current folder, and on Windows only `ffmpeg.exe` counts (not a `.bat` or `.cmd` wrapper).
-
-Install the `fsr-extract` command straight from GitHub; no clone is needed. The second line
-puts uv's tool folder on `PATH` if it is not there yet (again, open a new window afterwards):
+Open a new window so that they are found, then install `fsr-extract` from GitHub:
 
 ```powershell
 uv tool install git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.3
-uv tool update-shell
+uv tool update-shell   # puts uv's tool folder on PATH if it is not there yet
 ```
 
-Both exports, `artbook` and `ost`, need the Digital Artbook & Soundtrack DLC installed; the
-base game alone is not enough. `info` shows whether it was found.
+If `fsr-extract` is not found afterwards, open a new window once more.
+
+- `@v0.1.3` is the latest release; leave it off to install the current `main`.
+- To update, run the install command again with the new version, or with `--reinstall` for a
+  newer `main`.
+- To run the tool once without installing it:
+  `uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.3 fsr-extract info`
+- If you install ffmpeg another way, it has to be on `PATH`, on Windows as `ffmpeg.exe`. A copy
+  in the current folder, or a `.bat`/`.cmd` wrapper, is not used.
+
+## Usage
 
 ```powershell
-fsr-extract info                      # detect the DLC, check the game data, count pages and tracks
+fsr-extract info                      # is the DLC installed, and what can be exported
 fsr-extract artbook --format pdf      # -> output\Fate Samurai Remnant - Digital Artbook.pdf
 fsr-extract artbook --format html     # -> output\artbook\index.html
 fsr-extract ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
 fsr-extract ost --format mp3          # -> output\Fate Samurai Remnant OST [MP3]\Disc N\NN Title.mp3
 ```
 
-`@v0.1.3` pins the latest release; leave it off to install the current `main` instead. To
-update, run the install command again with the new version, or with `--reinstall` for a newer
-`main`. To run the tool once without installing it, use
-`uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.3 fsr-extract info`.
-
-The game folder is found automatically: the Steam client's folder (from the Windows
-registry, or the standard install folders) and every library in its `libraryfolders.vdf`.
-If that fails, pass the folder with `--game`, in quotes if it has spaces:
+The game folder is found automatically in your Steam libraries. If that fails, pass it with
+`--game`, in quotes if it has spaces, or set the `FSR_GAME_DIR` environment variable to it:
 
 ```powershell
 fsr-extract info --game "D:\My Games\FateSamuraiRemnant"
 ```
 
-To avoid repeating it, set the `FSR_GAME_DIR` environment variable to that folder.
+Each command first checks the game data it will read. If a game update has changed the data,
+a warning says what differs and the export goes on; data the tool cannot read stops it with a
+list of the problems. The output appears only when an export is complete, so a failure leaves
+nothing half-written.
 
-Before anything is written, every command checks the game data it is about to read, which
-takes about a second. Data it cannot read stops it with exit code 6 and a list of every
-problem. Data that is readable but differs from the tested install, for example after a
-game update adds pages or music, gives a warning that says what differs, and the export
-goes on. `info` shows the installed Steam build next to the one this version was tested on.
-An export only lands in `--out` once it is complete, so a failure leaves no half-written
-album or artbook behind.
+### Options
 
-Common options (they go after the command; `fsr-extract COMMAND --help` lists them all):
+They go after the command; `fsr-extract COMMAND --help` lists them too.
 
 | Option | Meaning |
 |---|---|
-| `--game DIR` | game folder, on any command (default: the `FSR_GAME_DIR` environment variable, then the Steam libraries) |
+| `--game DIR` | game folder, on any command (see above) |
 | `--out DIR` | where `artbook` and `ost` write (default `output`) |
-| `artbook --format pdf\|html\|png\|jpg` | PDF, HTML viewer, or loose page images |
-| `artbook --quality 92` | JPEG quality of PDF/HTML/JPG pages |
-| `ost --format ogg\|flac\|mp3` | `ogg` copies the game's Ogg Vorbis streams bit-exact (default) |
-| `ost --lang en\|ja\|ko\|zh-hans\|zh-hant` | title language, read from the game's own music-player text |
-| `ost --loops 2 --fade 10` | render looping tracks album-style: intro + loop × N, then fade. These tracks are re-encoded; tracks without a loop point are still copied bit-exact |
-| `ost --extras` | also export the in-game edit of the theme and one untitled cue |
-| `ost --cover FILE` / `--no-cover` | cover art override (default: the artbook's key art); not both at once |
+| `artbook --format pdf\|html\|png\|jpg` | PDF (default), HTML viewer, or page images |
+| `artbook --quality 1-100` | JPEG quality of PDF/HTML/JPG pages (default 92) |
+| `ost --format ogg\|flac\|mp3` | `ogg` is the game's own audio, unchanged (default); `flac` and `mp3` are converted from it |
+| `ost --lang en\|ja\|ko\|zh-hans\|zh-hant` | title language, taken from the game's music player (default `en`) |
+| `ost --loops N` | play the looping part of a track N times, then fade out, as on the album (default 1: as stored in the game). Looped tracks are re-encoded even as `ogg`, and their lengths will not match the official album exactly |
+| `ost --fade SECONDS` | length of that fade-out (default 10) |
+| `ost --extras` | also export two tracks not on the album: the in-game edit of the theme and an untitled one |
+| `ost --cover FILE` / `--no-cover` | use another image as cover art (default: the artbook's key art), or none |
 
-Exit codes:
+### Exit codes
 
 | Code | Meaning |
 |---|---|
@@ -100,8 +91,8 @@ Exit codes:
 | 2 | bad command line: unknown option, value out of range, `--out` inside the game folder, unreadable `--cover` |
 | 3 | game folder not found, or not a Fate/Samurai Remnant install |
 | 4 | the Digital Artbook & Soundtrack DLC is not installed |
-| 5 | export failed: ffmpeg missing or failing, no tracks found |
-| 6 | game data this version cannot read: corrupt, tampered with, or changed by a game update (the message lists every problem) |
+| 5 | export failed: ffmpeg missing or failing, or nothing to export |
+| 6 | game data this version cannot read: corrupt, tampered with, or changed by a game update |
 
 ## How it works
 
@@ -122,9 +113,6 @@ See [docs/FORMATS.md](docs/FORMATS.md) for the file formats.
   `83bb2f70-f00d-4339-9ca6-25178a4b82e0`, matched to cues by the game's Japanese titles.
   `残夜幻想 (feat.六花)` is the full version (`bgm091`); `bgm002` is the shorter in-game
   edit and is exported only with `--extras`.
-
-Album-style lengths are an approximation: the official album masters differ per track,
-so `--loops 2` will not match the album durations exactly.
 
 ## Development
 

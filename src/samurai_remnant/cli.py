@@ -19,9 +19,9 @@ from rich.markup import escape
 from rich.table import Column
 from typer.core import TyperCommand, TyperGroup
 
-from . import Progress, __version__, artbook, ost
-from .analyze import analyze
-from .errors import ExportError, FsrError, GameNotFound
+from . import Progress, __version__, artbook, count, ost
+from .analyze import analyze, unreadable
+from .errors import BadArchive, ExportError, FsrError, GameNotFound
 from .formats.gametext import Lang, music_titles
 from .install import ENV_VAR, Install, describe, find_game_dir, open_install
 
@@ -151,15 +151,33 @@ def _install(game: Path | None) -> Install:
     if root is None:
         raise GameNotFound("Could not find Fate/Samurai Remnant in the Steam libraries. Add the game's folder "
                            f"to the command, in quotes if it has spaces: --game {EXAMPLE_GAME}")
-    return open_install(root)
+    try:
+        return open_install(root)
+    except GameNotFound as e:
+        if game is None:  # a Steam library is only returned when it has the game, so this is the variable's folder
+            raise GameNotFound(f"{e}\nThis folder comes from the {ENV_VAR} environment variable.") from None
+        raise
+
+
+def _warn(warnings: list[str]) -> None:
+    for w in warnings:
+        console.print(f"[yellow]warning:[/] {escape(w)}")
 
 
 def _check(inst: Install, *, pages: bool, soundtrack: bool) -> None:
     """Run the analysis: print its warnings, and stop with exit code 6 on errors."""
     report = analyze(inst, pages=pages, soundtrack=soundtrack)
-    for w in report.warnings:
-        console.print(f"[yellow]warning:[/] {escape(w)}")
+    _warn(report.warnings)
     report.raise_errors()
+
+
+@contextmanager
+def _reading(inst: Install) -> Iterator[None]:
+    """Give unreadable data that ``_check`` let through (it reads headers only) the same message as the rest."""
+    try:
+        yield
+    except BadArchive as e:
+        raise unreadable(inst.build, [str(e)]) from None
 
 
 def _out_dir(path: Path, game: Path) -> Path:
@@ -187,22 +205,23 @@ def _main(
 
 @app.command(cls=_Command)
 def info(game: GameOpt = None) -> None:
-    """Detect the DLC, check the game data and show what can be exported."""
+    """Check the game data and show what can be exported."""
     inst = _install(game)
     console.print(escape(describe(inst)))
     _check(inst, pages=True, soundtrack=True)
-    titles = music_titles(inst.text_archive) if inst.text_archive else {}
-    console.print("Music titles in game text: " + (", ".join(titles) if titles else "not found"))
-    if inst.artbook_archive:
+    if not inst.artbook_archive:  # nothing can be exported, as describe() says
+        return
+    with _reading(inst):
         pages = artbook.scan_pages(inst.artbook_archive)
-        book = artbook.book_pages(pages)
-        counts = ", ".join(f"{section}: {n}" for section, n in Counter(p.section for p in book).items())
-        console.print(f"Artbook pages: {len(book)} ({counts}), {len(pages) - len(book)} backgrounds")
-    if inst.artbook_archive and inst.bgm_streams:  # without the DLC, ost refuses to export them
         tracks, warnings = ost.plan_tracks(inst)
-        console.print(f"Soundtrack tracks resolved: {len(tracks)}/{len(ost.load_album()['tracks'])}")
-        for w in warnings:
-            console.print(f"  [yellow]warning:[/] {escape(w)}")
+        titles = music_titles(inst.text_archive) if inst.text_archive else {}
+    book = artbook.book_pages(pages)
+    sections = ", ".join(f"{artbook.SECTIONS[s]} {n}" for s, n in Counter(p.section for p in book).items())
+    console.print(f"Artbook: {count(len(book), 'page')}" + (f" ({sections})" if sections else "")
+                  + f" and {count(len(pages) - len(book), 'background')}")
+    console.print(f"Soundtrack: {len(tracks)} of {len(ost.load_album()['tracks'])} tracks found"
+                  + (f"; titles in {', '.join(titles)}" if titles else ""))
+    _warn(warnings)
 
 
 @app.command("artbook", cls=_Command)
@@ -215,13 +234,13 @@ def export_artbook(
     )] = artbook.Format.PDF,
     quality: Annotated[int, typer.Option(min=1, max=100, help="JPEG quality of pdf/html/jpg pages.")] = 92,
 ) -> None:
-    """Export the Digital Artbook."""
+    """Export the artbook as a PDF, an HTML viewer or page images."""
     inst = _install(game)
     archive = inst.require_artbook()
     dest = _out_dir(out, inst.root)
     _check(inst, pages=True, soundtrack=False)
     pages = artbook.scan_pages(archive)
-    with _progress("Pages") as progress:
+    with _reading(inst), _progress("Pages") as progress:
         if fmt == artbook.Format.PDF:
             path = artbook.export_pdf(pages, dest / "Fate Samurai Remnant - Digital Artbook.pdf", quality, progress)
         elif fmt == artbook.Format.HTML:
@@ -251,15 +270,15 @@ def export_ost(
     game: GameOpt = None,
     out: OutOpt = DEFAULT_OUT,
     fmt: Annotated[ost.Format, typer.Option(
-        "--format", help="ogg: bit-exact copy of the game's streams; flac/mp3: decoded with ffmpeg.",
+        "--format", help="ogg: the game's own audio, unchanged; flac/mp3: converted from it with ffmpeg.",
     )] = ost.Format.OGG,
     lang: Annotated[Lang, typer.Option(help="Title language (from the game's text).")] = Lang.EN,
     loops: Annotated[int, typer.Option(
-        min=1, help="Play looping tracks N times, album-style (needs ffmpeg; 1 = as stored).",
+        min=1, help="Play the looping part of a track N times, then fade out (needs ffmpeg; 1 = as stored).",
     )] = 1,
     fade: Annotated[float, typer.Option(min=0, help="Fade-out seconds for tracks looped by --loops.")] = 10.0,
     extras: Annotated[bool, typer.Option(
-        "--extras", help="Also export the 2 cues not on the album (in-game theme edit, untitled cue).",
+        "--extras", help="Also export 2 tracks not on the album (the in-game edit of the theme and an untitled one).",
     )] = False,
     cover: Annotated[Path | None, typer.Option(
         exists=True, dir_okay=False, readable=True, show_default=False,
@@ -280,16 +299,16 @@ def export_ost(
     ost.ffmpeg.require(fmt, loops)  # fail now, not under a progress bar
     _check(inst, pages=cover is None and not no_cover, soundtrack=True)  # the default cover is an artbook page
     tracks, warnings = ost.plan_tracks(inst, lang, extras)
-    for w in warnings:
-        console.print(f"[yellow]warning:[/] {escape(w)}")
+    _warn(warnings)
     if not tracks:
         raise ExportError("No soundtrack tracks found.")
     suffix = "" if fmt == ost.Format.OGG else f" [{fmt.upper()}]"
     folder = dest / f"Fate Samurai Remnant OST{suffix}"
-    art = _cover(inst, cover, no_cover)
-    with _progress("Tracks") as progress:
-        written = ost.export(tracks, folder, fmt, loops, fade, art, progress)
-    console.print(f"Wrote {len(written)} files to {escape(str(folder))}")
+    with _reading(inst):
+        art = _cover(inst, cover, no_cover)
+        with _progress("Tracks") as progress:
+            written = ost.export(tracks, folder, fmt, loops, fade, art, progress)
+    console.print(f"Wrote {count(len(written), 'track')} to {escape(str(folder))}")
 
 
 if __name__ == "__main__":

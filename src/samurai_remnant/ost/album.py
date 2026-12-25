@@ -15,6 +15,7 @@ from ..formats.gametext import Lang, music_titles
 from ..formats.ktsr import Sound, kt_hash, sounds
 from ..install import Install
 
+LISTED = 5  # missing tracks named in the warning before "..."
 COVER_PAGE = "stl_01_ArtWorks_000"  # key art used as the default album cover
 
 Album = dict[str, Any]  # the parsed data/ost.json
@@ -78,16 +79,22 @@ def plan_tracks(inst: Install, lang: Lang = Lang.EN, extras: bool = False) -> tu
         return game_title(table, cue) or fallback
 
     out: list[Track] = []
+    missing: list[str] = []
     for t in album["tracks"]:
         sound = found.get(kt_hash(t["cue"]))
         if sound is None:
-            warnings.append(f"{t['disc']}-{t['track']:02d} {t['title_ja']}: cue {t['cue']} not found in the game files")
+            missing.append(f"{t['disc']}-{t['track']:02d}")
             continue
         out.append(Track(
             disc=t["disc"], number=t["track"], disc_total=album["discs"], track_total=per_disc[t["disc"]],
             cue=t["cue"], title=title_for(t["cue"], t["title_ja"]),
             artist=t["artist_ja"] if is_ja else t["artist_en"], album=album_name, sound=sound,
         ))
+    if missing:
+        listed = ", ".join(missing[:LISTED]) + (", ..." if len(missing) > LISTED else "")
+        warnings.append(f"{len(missing)} of {len(album['tracks'])} album tracks not found in the game files "
+                        f"({listed}); if the game was updated recently, check for a newer fsr-extract; "
+                        "otherwise have Steam verify the game files")
     if extras:
         for x in album["extras"]:
             sound = found.get(kt_hash(x["cue"]))

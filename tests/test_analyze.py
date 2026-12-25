@@ -33,8 +33,8 @@ def test_drift_from_the_tested_build_is_a_warning_that_says_what_differs(fake_ga
     assert report.warnings == [
         "0x8ac3603e.fdata: 3 artbook pages (01_ArtWorks: 1, 02_Characters: 1, 03_Enemies: 0, 04_World: 1); "
         f"build {TESTED} has 189 (01_ArtWorks: 6, 02_Characters: 117, 03_Enemies: 26, 04_World: 40)",
-        f"0x8ac3603e.fdata: 1 viewer backgrounds; build {TESTED} has 5",
-        "0x8ac3603e.fdata: 4 page textures are not 4096x4096: "
+        f"0x8ac3603e.fdata: 1 viewer background; build {TESTED} has 5",
+        "0x8ac3603e.fdata: 4 page textures not 4096x4096: "
         "stl_01_ArtWorks_000, stl_02_Characters_0000_01, stl_04_World_000, stl_artbook_bg_01",
     ]
 
@@ -43,7 +43,8 @@ def test_another_steam_build_is_named(fake_game: Path, as_tested: None) -> None:
     inst = open_install(fake_game)
     inst.build = TESTED + 1
     assert analyze.analyze(inst).warnings == [
-        f"the game is Steam build {TESTED + 1}; fsr-extract {__version__} was tested on build {TESTED}"
+        f"the game is Steam build {TESTED + 1}, not the one fsr-extract {__version__} was tested on ({TESTED}); "
+        "if an export looks wrong, check for a newer fsr-extract"
     ]
 
 
@@ -77,6 +78,10 @@ def test_every_error_is_listed_with_what_to_do(fake_game: Path, as_tested: None)
     message = str(caught.value)
     assert message.startswith(f"fsr-extract {__version__} cannot read this game data:\n  - 0x8ac3603e.fdata")
     assert "otherwise have Steam verify the game files" in message
+    inst.build = TESTED
+    with pytest.raises(BadArchive, match="so the files are probably damaged: have Steam verify") as caught:
+        analyze.analyze(inst).raise_errors()
+    assert "newer fsr-extract" not in str(caught.value)
     inst.build = TESTED + 1
     with pytest.raises(BadArchive, match=f"This is Steam build {TESTED + 1} .* check for a newer fsr-extract"):
         analyze.analyze(inst).raise_errors()
@@ -109,11 +114,11 @@ def test_new_content_and_missing_titles_are_warnings(fake_game: Path, as_tested:
     write_titles(fake_game, overrides={4: "bgm004", 5: "T\x1b]0;spoofed\x07"})  # a placeholder and a dropped title
     report = analyze.analyze(open_install(fake_game))
     assert report.errors == []
-    assert ("0x8ac3603e.fdata: 1 sprites outside the known sections are not exported: stl_05_Music_000"
+    assert ("0x8ac3603e.fdata: skipping 1 image outside the known sections: stl_05_Music_000"
             in report.warnings)
     assert ("0x8ac3603e.fdata: page stl_01_ArtWorks_000, the soundtrack's default cover, is missing"
             in report.warnings)
-    assert ("1 sounds in the music streams are not on the album; "
+    assert ("the music files hold 1 sound not on the album; "
             "a game update may have added music this version does not export") in report.warnings
     untitled = [w for w in report.warnings if w.startswith("game text has no usable")]
     assert len(untitled) == 5  # one per language

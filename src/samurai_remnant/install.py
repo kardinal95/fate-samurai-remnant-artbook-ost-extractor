@@ -15,7 +15,6 @@ from .layout import (
     ARTBOOK_4K,
     ARTBOOK_GROUP,
     BGM_STREAMS,
-    DATA_DIR,
     DLC_APP_ID,
     GAME_FOLDER,
     ROOT_RDX,
@@ -44,7 +43,6 @@ class Install:
     artbook_is_4k: bool = False
     bgm_streams: list[Path] = field(default_factory=list)
     text_archive: Path | None = None
-    dlc_groups: dict[int, int] = field(default_factory=dict)  # group -> archives present
 
     def require_artbook(self) -> Path:
         """The artbook page archive. Raises ``DlcMissing`` when the DLC is not installed."""
@@ -114,12 +112,10 @@ def open_install(root: Path) -> Install:
     """Inspect a game folder. Raises ``GameNotFound`` if it is not the game."""
     rdx = root / ROOT_RDX
     if not rdx.is_file():
-        raise GameNotFound(f"{root} does not look like a Fate/Samurai Remnant install (missing {ROOT_RDX.as_posix()}).")
+        raise GameNotFound(f"{root} is not the Fate/Samurai Remnant game folder (no {ROOT_RDX} in it). "
+                           "The game folder is the one with FateSamuraiRemnant.exe.")
     inst = Install(root=root, build=steam_build(root))
     groups = read_rdx_groups(rdx)
-    for name, group in groups.items():
-        if group != 0xFF and (root / DATA_DIR / name).is_file():
-            inst.dlc_groups[group] = inst.dlc_groups.get(group, 0) + 1
 
     # Prefer the full-resolution page archive; fall back to the 2K copy.
     for archive, is_4k in ((ARTBOOK_4K, True), (ARTBOOK_2K, False)):
@@ -135,24 +131,20 @@ def open_install(root: Path) -> Install:
 
 
 def describe(inst: Install) -> str:
-    """A short human-readable report of what the install contains."""
+    """A short human-readable report of the install: folder, Steam build and DLC.
+    A build other than the tested one is explained by the warning from ``analyze``."""
     lines = [f"Game folder: {inst.root}"]
     if inst.build is None:
         lines.append("Steam build: unknown (no Steam manifest next to the game folder)")
     elif inst.build == TESTED_BUILD:
         lines.append(f"Steam build: {inst.build} (the build this version was tested on)")
     else:
-        lines.append(f"Steam build: {inst.build} (this version was tested on {TESTED_BUILD})")
+        lines.append(f"Steam build: {inst.build}")
     if inst.artbook_archive:
-        res = "4K" if inst.artbook_is_4k else "2K only"
-        lines.append(f"Digital Artbook & Soundtrack DLC: installed ({res} pages in {inst.artbook_archive.name})")
+        res = "4K pages" if inst.artbook_is_4k else "2K pages only"
+        lines.append(f"Digital Artbook & Soundtrack DLC: installed ({res})")
     else:
         lines.append("Digital Artbook & Soundtrack DLC: NOT installed, so neither the artbook nor the soundtrack "
                      "can be exported")
         lines += [f"  {line}" for line in GET_DLC.splitlines()]
-    note = "the DLC's music player plays these" if inst.artbook_archive else "exporting them needs the DLC"
-    lines.append(f"Soundtrack streams: {len(inst.bgm_streams)}/{len(BGM_STREAMS)} base-game BGM files found ({note})")
-    other = {g: n for g, n in sorted(inst.dlc_groups.items()) if g != ARTBOOK_GROUP}
-    if other:
-        lines.append("Other DLC content groups present: " + ", ".join(f"{g} ({n} archives)" for g, n in other.items()))
     return "\n".join(lines)
