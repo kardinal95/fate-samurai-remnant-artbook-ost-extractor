@@ -16,6 +16,7 @@ from .layout import (
     ARTBOOK_GROUP,
     BGM_STREAMS,
     DATA_DIR,
+    DLC_APP_ID,
     GAME_FOLDER,
     ROOT_RDX,
     STEAM_APP_ID,
@@ -24,6 +25,13 @@ from .layout import (
 )
 
 ENV_VAR = "FSR_GAME_DIR"
+
+# The game folder shows only that the DLC is not installed, not whether it is owned: cover both.
+GET_DLC = (
+    "If you own it (bought separately or with the Digital Deluxe Edition), turn it on in Steam: "
+    "right-click the game > Properties > DLC.\n"
+    f"If it is not listed there, it has to be bought: https://store.steampowered.com/app/{DLC_APP_ID}/"
+)
 
 
 @dataclass
@@ -41,7 +49,8 @@ class Install:
     def require_artbook(self) -> Path:
         """The artbook page archive. Raises ``DlcMissing`` when the DLC is not installed."""
         if self.artbook_archive is None:
-            raise DlcMissing("The Digital Artbook & Soundtrack DLC is not installed in this game folder.")
+            raise DlcMissing(f"The Digital Artbook & Soundtrack DLC is not installed in {self.root}\n"
+                             f"Both the artbook and the soundtrack export need it.\n{GET_DLC}")
         return self.artbook_archive
 
 
@@ -138,11 +147,11 @@ def describe(inst: Install) -> str:
         res = "4K" if inst.artbook_is_4k else "2K only"
         lines.append(f"Digital Artbook & Soundtrack DLC: installed ({res} pages in {inst.artbook_archive.name})")
     else:
-        lines.append("Digital Artbook & Soundtrack DLC: NOT installed (no group-2 page archive found)")
-    lines.append(
-        f"Soundtrack streams: {len(inst.bgm_streams)}/{len(BGM_STREAMS)} base-game BGM files found"
-        " (the DLC's music player plays these)"
-    )
+        lines.append("Digital Artbook & Soundtrack DLC: NOT installed, so neither the artbook nor the soundtrack "
+                     "can be exported")
+        lines += [f"  {line}" for line in GET_DLC.splitlines()]
+    note = "the DLC's music player plays these" if inst.artbook_archive else "exporting them needs the DLC"
+    lines.append(f"Soundtrack streams: {len(inst.bgm_streams)}/{len(BGM_STREAMS)} base-game BGM files found ({note})")
     other = {g: n for g, n in sorted(inst.dlc_groups.items()) if g != ARTBOOK_GROUP}
     if other:
         lines.append("Other DLC content groups present: " + ", ".join(f"{g} ({n} archives)" for g, n in other.items()))

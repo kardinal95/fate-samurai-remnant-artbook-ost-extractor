@@ -90,6 +90,7 @@ def test_a_missing_or_wrong_game_folder_exits_3(
     result = runner.invoke(cli.app, ["info"])
     assert result.exit_code == 3
     assert "error: Could not find Fate/Samurai Remnant" in result.stderr
+    assert r'--game "D:\My Games\FateSamuraiRemnant"' in result.stderr
     result = runner.invoke(cli.app, ["info", "--game", str(tmp_path / "missing")])
     assert result.exit_code == 3
     assert "does not look like a Fate/Samurai Remnant install" in result.stderr
@@ -100,8 +101,20 @@ def test_exports_need_the_dlc_and_exit_4(fake_game: Path, tmp_path: Path, runner
     for cmd in ("artbook", "ost"):
         result = runner.invoke(cli.app, [cmd, "--game", str(fake_game), "--out", str(tmp_path / "out")])
         assert result.exit_code == 4, cmd
-        assert "not installed" in result.stderr
+        assert f"DLC is not installed in {fake_game}" in result.stderr
+        assert "Properties > DLC" in result.stderr
+        assert "https://store.steampowered.com/app/2426930/" in result.stderr
     assert not (tmp_path / "out").exists()
+
+
+def test_info_without_the_dlc_offers_no_export(fake_game: Path, runner: CliRunner) -> None:
+    (fake_game / layout.ARTBOOK_4K).unlink()
+    result = runner.invoke(cli.app, ["info", "--game", str(fake_game)])
+    assert result.exit_code == 0, result.output
+    assert "NOT installed, so neither the artbook nor the soundtrack can be exported" in result.stdout
+    assert "https://store.steampowered.com/app/2426930/" in result.stdout
+    assert "base-game BGM files found (exporting them needs the DLC)" in result.stdout
+    assert "tracks resolved" not in result.stdout
 
 
 def test_a_tampered_artbook_exits_6_and_writes_nothing(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
@@ -130,7 +143,8 @@ def test_export_failures_exit_5(
     monkeypatch.setenv("PATH", "")
     result = runner.invoke(cli.app, ["ost", "--game", str(fake_game), "--out", str(tmp_path), "--format", "flac"])
     assert result.exit_code == 5
-    assert "ffmpeg is needed" in result.stderr
+    assert "error: ffmpeg was not found on PATH" in result.stderr
+    assert result.stdout == ""  # no progress bar or data warnings before the error
     monkeypatch.setattr(ost, "plan_tracks", lambda *a: ([], []))
     result = runner.invoke(cli.app, ["ost", "--game", str(fake_game), "--out", str(tmp_path)])
     assert result.exit_code == 5
@@ -157,6 +171,45 @@ def test_bad_options_exit_2(fake_game: Path, runner: CliRunner, args: list[str],
     assert result.exit_code == 2, result.output
     assert message in result.stderr
     assert not (fake_game / "sub").exists()
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        (["info", "--game", *r"D:\My Games\FSR copy".split()], r'in quotes: --game "D:\My Games\FSR copy"'),
+        (["ost", "--out", *"D:\\My Games\\".split(), "--format", "mp3"], r'in quotes: --out "D:\My Games"'),
+        (["ost", "mp3"], "unexpected extra argument(s) (mp3)"),
+    ],
+)
+def test_an_unquoted_path_is_shown_with_quotes(runner: CliRunner, args: list[str], message: str) -> None:
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 2, result.output
+    assert message in result.stderr
+    assert ("in quotes" in result.stderr) == ("in quotes" in message)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="a quote is a valid file name character elsewhere")
+def test_a_backslash_before_the_closing_quote_is_understood(
+    fake_game: Path, tmp_path: Path, runner: CliRunner
+) -> None:
+    game = fake_game.rename(tmp_path / "my game")
+    args = ["artbook", "--game", f'{game}" --format png --out {tmp_path}\\out"']  # as Windows passes it on
+    result = runner.invoke(cli.app, args)
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "out" / "artbook-pages" / "stl_01_ArtWorks_000.png").is_file()
+    # A second path with spaces has lost its quotes: stop instead of guessing.
+    result = runner.invoke(cli.app, ["artbook", "--game", f'{game}" --out {tmp_path}\\my', "art"])
+    assert result.exit_code == 2, result.output
+    assert "Leave out the backslash before a closing quote" in result.stderr
+    assert not (tmp_path / "my").exists()
+
+
+def test_stray_quotes_are_split_where_the_value_ended() -> None:
+    split = cli._split_stray_quotes
+    assert split(['--game=D:\\My Games" --loops 2']) == ["--game=D:\\My Games\\", "--loops", "2"]
+    assert split(["--game", "D:\\My Games"]) == ["--game", "D:\\My Games"]
+    (root,) = split(['D:"'])
+    assert root.endswith("\\")  # a drive root needs its backslash back
 
 
 def test_redirected_output_is_utf8(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -6,12 +6,17 @@
 # /home/), a UNC share (\\server\share), the private kb tool.
 LEAK_RE='(^|[^A-Za-z0-9])[A-Za-z]:[\/]|[\/](Users|home)[\/][^\/[:space:]]|(^|[[:space:]"'"'"'(=])[\][\][A-Za-z0-9._$-]+[\]|kb-mcp'
 
+# The one made-up path the docs, help and tests may show: D:\My Games, also with its backslash
+# escaped. Only these characters are ignored; the rest of the line is still checked.
+LEAK_EXAMPLE='D:[\]{1,2}My Games([^A-Za-z0-9._ -]|$)'
+
 # Each check takes what to diff, as git diff does: --cached for staged changes, or BASE HEAD.
 
 # Added lines that look like local paths or private tooling, as "file: line".
 leak_lines() {
     git diff -U0 --no-color --diff-filter=ACMR "$@" -- . ':(exclude).githooks' \
         | awk '/^\+\+\+ b\// { f = substr($0, 7); next } /^\+/ { print f ": " substr($0, 2) }' \
+        | sed -E "s/$LEAK_EXAMPLE/<example>\\1/g" \
         | grep -E "$LEAK_RE"
 }
 

@@ -7,6 +7,7 @@ import sys
 from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
+from itertools import takewhile
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -16,7 +17,7 @@ from rich import progress as rp
 from rich.console import Console
 from rich.markup import escape
 from rich.table import Column
-from typer.core import TyperGroup
+from typer.core import TyperCommand, TyperGroup
 
 from . import Progress, __version__, artbook, ost
 from .analyze import analyze
@@ -25,6 +26,8 @@ from .formats.gametext import Lang, music_titles
 from .install import ENV_VAR, Install, describe, find_game_dir, open_install
 
 DEFAULT_OUT = Path("output")
+EXAMPLE_GAME = r'"D:\My Games\FateSamuraiRemnant"'  # with a space, to show the quotes
+PATH_OPTIONS = ("--game", "--out", "--cover")
 
 # soft_wrap: long paths and titles are never broken across lines.
 console = Console(soft_wrap=True)
@@ -51,6 +54,56 @@ class _Group(TyperGroup):
             raise typer.Exit(e.exit_code) from None
 
 
+def _split_stray_quotes(args: list[str]) -> list[str]:
+    """Undo what Windows makes of a backslash before a closing quote.
+
+    ``--game "D:\\My Games\\" --format mp3`` arrives as one value, ``D:\\My Games" --format mp3``: the
+    backslash escaped the quote. No Windows file name contains a quote, so one at the end of a value or
+    before a space marks where the value ended.
+    """
+    fixed = []
+    for arg in args:
+        value, quote, rest = arg.partition('"')
+        if quote and (not rest or rest[0].isspace()):
+            words = [w[:-1] + "\\" if w.endswith('"') else w for w in rest.split()]
+            fixed += [value + "\\", *words]
+        else:
+            fixed.append(arg)
+    return fixed
+
+
+def _quoted_path(args: list[str]) -> str | None:
+    """The first path option in ``args`` whose value was split at its spaces, rewritten with quotes."""
+    for i, arg in enumerate(args):
+        if arg in PATH_OPTIONS:
+            words = list(takewhile(lambda a: not a.startswith("--"), args[i + 1:]))
+            if len(words) > 1:
+                path = " ".join(words).rstrip("\\")  # a backslash before the closing quote would escape it
+                return f'{arg} "{path}"'
+    return None
+
+
+class _Command(TyperCommand):
+    """Explains leftover words: no command takes any, so they are usually a path typed without quotes."""
+
+    def parse_args(self, ctx: Any, args: list[str]) -> list[str]:
+        given = args
+        if sys.platform == "win32":
+            args = _split_stray_quotes(args)
+        typed = list(args)
+        repaired = typed != given
+        ctx.allow_extra_args = True  # reported here instead of by the parser
+        rest = super().parse_args(ctx, args)
+        if ctx.args:
+            message = f"Got unexpected extra argument(s) ({' '.join(ctx.args)})"
+            if repaired:  # a later path in quotes has lost them, so its words cannot be told apart
+                message += "\nLeave out the backslash before a closing quote: it hides the end of the path."
+            elif fixed := _quoted_path(typed):
+                message += f"\nA path with spaces has to be in quotes: {fixed}"
+            ctx.fail(message)
+        return rest
+
+
 app = typer.Typer(
     cls=_Group,
     no_args_is_help=True,
@@ -61,9 +114,13 @@ app = typer.Typer(
 
 GameOpt = Annotated[
     Path | None,
-    typer.Option(help=f"Game folder (default: ${ENV_VAR}, then the Steam libraries).", show_default=False),
+    typer.Option(
+        show_default=False,
+        help=f"Game folder (default: the {ENV_VAR} environment variable, then the Steam libraries). "
+             f"Put it in quotes if it has spaces: {EXAMPLE_GAME}",
+    ),
 ]
-OutOpt = Annotated[Path, typer.Option(file_okay=False, help="Output folder.")]
+OutOpt = Annotated[Path, typer.Option(file_okay=False, help="Output folder, in quotes if it has spaces.")]
 
 
 @contextmanager
@@ -92,8 +149,8 @@ def _install(game: Path | None) -> Install:
     """The install at ``game``, or the one found automatically."""
     root = game or find_game_dir()
     if root is None:
-        raise GameNotFound(f"Could not find Fate/Samurai Remnant in the Steam libraries; "
-                           f"pass --game DIR or set {ENV_VAR}.")
+        raise GameNotFound("Could not find Fate/Samurai Remnant in the Steam libraries. Add the game's folder "
+                           f"to the command, in quotes if it has spaces: --game {EXAMPLE_GAME}")
     return open_install(root)
 
 
@@ -128,7 +185,7 @@ def _main(
     """Export the Fate/Samurai Remnant Digital Artbook & Soundtrack DLC. Game files are only read."""
 
 
-@app.command()
+@app.command(cls=_Command)
 def info(game: GameOpt = None) -> None:
     """Detect the DLC, check the game data and show what can be exported."""
     inst = _install(game)
@@ -141,14 +198,14 @@ def info(game: GameOpt = None) -> None:
         book = artbook.book_pages(pages)
         counts = ", ".join(f"{section}: {n}" for section, n in Counter(p.section for p in book).items())
         console.print(f"Artbook pages: {len(book)} ({counts}), {len(pages) - len(book)} backgrounds")
-    if inst.bgm_streams:
+    if inst.artbook_archive and inst.bgm_streams:  # without the DLC, ost refuses to export them
         tracks, warnings = ost.plan_tracks(inst)
         console.print(f"Soundtrack tracks resolved: {len(tracks)}/{len(ost.load_album()['tracks'])}")
         for w in warnings:
             console.print(f"  [yellow]warning:[/] {escape(w)}")
 
 
-@app.command("artbook")
+@app.command("artbook", cls=_Command)
 def export_artbook(
     game: GameOpt = None,
     out: OutOpt = DEFAULT_OUT,
@@ -189,7 +246,7 @@ def _cover(inst: Install, cover: Path | None, no_cover: bool) -> bytes | None:
         raise typer.BadParameter(f"{cover} is not a readable image.", param_hint="--cover") from e
 
 
-@app.command("ost")
+@app.command("ost", cls=_Command)
 def export_ost(
     game: GameOpt = None,
     out: OutOpt = DEFAULT_OUT,
@@ -217,6 +274,7 @@ def export_ost(
     # The music is base-game data, but the album is what this DLC sells: export it only for owners.
     inst.require_artbook()
     dest = _out_dir(out, inst.root)
+    ost.ffmpeg.require(fmt, loops)  # fail now, not under a progress bar
     _check(inst, pages=cover is None and not no_cover, soundtrack=True)  # the default cover is an artbook page
     tracks, warnings = ost.plan_tracks(inst, lang, extras)
     for w in warnings:
