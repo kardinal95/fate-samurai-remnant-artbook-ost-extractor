@@ -59,7 +59,13 @@ fsr-extract ost                       # -> output\Fate Samurai Remnant OST\Disc 
 
 The game folder is found automatically: the Steam client's folder (from the Windows
 registry, or the standard install folders) and every library in its `libraryfolders.vdf`.
-If that fails, pass `--game DIR` or set `FSR_GAME_DIR`.
+If that fails, pass the folder with `--game`, in quotes if it has spaces:
+
+```powershell
+fsr-extract info --game "D:\My Games\FateSamuraiRemnant"
+```
+
+To avoid repeating it, set the `FSR_GAME_DIR` environment variable to that folder.
 
 Before anything is written, every command checks the game data it is about to read, which
 takes about a second. Data it cannot read stops it with exit code 6 and a list of every
@@ -73,7 +79,7 @@ Common options (they go after the command; `fsr-extract COMMAND --help` lists th
 
 | Option | Meaning |
 |---|---|
-| `--game DIR` | game folder, on any command (default: `FSR_GAME_DIR`, then the Steam libraries) |
+| `--game DIR` | game folder, on any command (default: the `FSR_GAME_DIR` environment variable, then the Steam libraries) |
 | `--out DIR` | where `artbook` and `ost` write (default `output`) |
 | `artbook --format pdf\|html\|png\|jpg` | PDF, HTML viewer, or loose page images |
 | `artbook --quality 92` | JPEG quality of PDF/HTML/JPG pages |
