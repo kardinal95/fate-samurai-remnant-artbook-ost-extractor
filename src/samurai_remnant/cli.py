@@ -217,6 +217,7 @@ def export_ost(
     # The music is base-game data, but the album is what this DLC sells: export it only for owners.
     inst.require_artbook()
     dest = _out_dir(out, inst.root)
+    ost.ffmpeg.require(fmt, loops)  # fail now, not under a progress bar
     _check(inst, pages=cover is None and not no_cover, soundtrack=True)  # the default cover is an artbook page
     tracks, warnings = ost.plan_tracks(inst, lang, extras)
     for w in warnings:

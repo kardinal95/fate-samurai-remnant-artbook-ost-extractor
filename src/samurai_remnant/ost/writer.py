@@ -43,7 +43,7 @@ def export(tracks: list[Track], out_dir: Path, fmt: Format = Format.OGG, loops: 
     """
     if fmt not in FORMATS:
         raise ValueError(f"format must be one of {FORMATS}")
-    exe = ffmpeg.find() if fmt != "ogg" or loops > 1 else None
+    exe = ffmpeg.require(fmt, loops)
     album = load_album()
     with staged(out_dir) as stage, tempfile.TemporaryDirectory(prefix="fsr-ost-") as tmp:
         if cover:
@@ -61,12 +61,12 @@ def export(tracks: list[Track], out_dir: Path, fmt: Format = Format.OGG, loops: 
                 raise BadArchive(f"{where} is not a readable Ogg Vorbis stream ({e})") from None
             loop_start = t.sound.loop_start / rate
             passes = loops if 0 < loop_start < length else 1
-            if fmt == "ogg" and passes == 1:
+            if exe is None or (fmt == "ogg" and passes == 1):
                 dst.write_bytes(data)  # bit-exact game stream
             else:
                 src = Path(tmp) / f"{t.cue}.ogg"
                 src.write_bytes(data)
-                ffmpeg.render(exe or ffmpeg.find(), src, dst, fmt, loop_start, length, passes, fade)
+                ffmpeg.render(exe, src, dst, fmt, loop_start, length, passes, fade)
             try:
                 tags.write(dst, fmt, t, album, cover)
             except MutagenError as e:

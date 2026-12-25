@@ -130,7 +130,8 @@ def test_export_failures_exit_5(
     monkeypatch.setenv("PATH", "")
     result = runner.invoke(cli.app, ["ost", "--game", str(fake_game), "--out", str(tmp_path), "--format", "flac"])
     assert result.exit_code == 5
-    assert "ffmpeg is needed" in result.stderr
+    assert "error: ffmpeg was not found on PATH" in result.stderr
+    assert result.stdout == ""  # no progress bar or data warnings before the error
     monkeypatch.setattr(ost, "plan_tracks", lambda *a: ([], []))
     result = runner.invoke(cli.app, ["ost", "--game", str(fake_game), "--out", str(tmp_path)])
     assert result.exit_code == 5

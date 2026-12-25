@@ -24,9 +24,16 @@ winget install --id astral-sh.uv -e
 winget install --id Git.Git -e
 ```
 
-`ffmpeg` on `PATH` is needed only for FLAC/MP3 output or album-style loop rendering. Only
-`PATH` is searched, never the current folder, and on Windows only `ffmpeg.exe` counts (not a
-`.bat` or `.cmd` wrapper).
+FLAC/MP3 output and album-style loops (`ost --format`, `ost --loops`) also need
+[ffmpeg](https://ffmpeg.org/download.html), a free audio converter. On Windows (again, open
+a new window afterwards):
+
+```powershell
+winget install --id Gyan.FFmpeg.Essentials -e
+```
+
+If you install it another way, `ffmpeg` has to be on `PATH`. Only `PATH` is searched, never
+the current folder, and on Windows only `ffmpeg.exe` counts (not a `.bat` or `.cmd` wrapper).
 
 Run it with `uvx` straight from GitHub; no clone is needed. The command is `fsr-extract`,
 so `--from` names the repository it comes from:

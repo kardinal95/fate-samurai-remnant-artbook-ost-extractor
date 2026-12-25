@@ -54,6 +54,27 @@ def test_missing_ffmpeg_fails_before_writing(tmp_path: Path, monkeypatch: pytest
     assert not (tmp_path / "out").exists()
 
 
+@pytest.mark.parametrize(
+    ("fmt", "loops", "purpose", "way_out"),
+    [
+        (ost.Format.MP3, 1, "needed to make MP3 files.", "leave out --format: you get the game's own .ogg files."),
+        (ost.Format.OGG, 2, "needed to repeat looping tracks (--loops).", "leave out --loops: you get the tracks as"),
+        (ost.Format.FLAC, 2, "make FLAC files and repeat looping tracks", "leave out --format and --loops: you get"),
+    ],
+)
+def test_missing_ffmpeg_message_fits_the_options(
+    monkeypatch: pytest.MonkeyPatch, fmt: ost.Format, loops: int, purpose: str, way_out: str
+) -> None:
+    monkeypatch.setenv("PATH", "")
+    with pytest.raises(ExportError) as e:
+        ost.ffmpeg.require(fmt, loops)
+    message = str(e.value)
+    assert purpose in message and way_out in message
+    assert "https://ffmpeg.org/download.html" in message and "new terminal window" in message
+    assert ("winget install" in message) == (sys.platform == "win32")
+    assert ost.ffmpeg.require(ost.Format.OGG, 1) is None
+
+
 def test_ffmpeg_is_looked_up_on_path_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
     here, bindir = tmp_path / "here", tmp_path / "bin"
@@ -64,8 +85,7 @@ def test_ffmpeg_is_looked_up_on_path_only(tmp_path: Path, monkeypatch: pytest.Mo
         (here / planted).chmod(0o755)
     monkeypatch.chdir(here)
     monkeypatch.setenv("PATH", os.pathsep.join(["", ".", "here"]))
-    with pytest.raises(ExportError, match="ffmpeg is needed"):
-        ost.ffmpeg.find()
+    assert ost.ffmpeg.find() is None
     (bindir / "ffmpeg.bat").write_bytes(b"")
     exe = bindir / name
     exe.write_bytes(b"")

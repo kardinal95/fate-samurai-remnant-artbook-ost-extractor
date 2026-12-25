@@ -14,8 +14,8 @@ from ..errors import ExportError
 from .format import Format
 
 
-def find() -> str:
-    """The ffmpeg executable on PATH. Raises ``ExportError`` when there is none.
+def find() -> str | None:
+    """The ffmpeg executable on PATH, or None.
 
     Only absolute PATH entries are searched, never the current folder: on Windows
     ``shutil.which`` looks there first, so a stray ffmpeg.bat in the folder the tool is
@@ -29,8 +29,30 @@ def find() -> str:
         exe = os.path.join(folder, name)
         if os.path.isfile(exe) and os.access(exe, os.X_OK):
             return exe
+    return None
+
+
+def require(fmt: Format, loops: int) -> str | None:
+    """The ffmpeg executable for an export with these options, or None when they do not need it.
+    Raises ``ExportError``, saying how to get ffmpeg or do without it, when it is needed and missing."""
+    converts, repeats = fmt != Format.OGG, loops > 1
+    if not converts and not repeats:
+        return None
+    if exe := find():
+        return exe
+    purpose = " and ".join([f"make {fmt.upper()} files"] * converts + ["repeat looping tracks (--loops)"] * repeats)
+    options = " and ".join(["--format"] * converts + ["--loops"] * repeats)
+    result = "the game's own .ogg files" if converts else "the tracks as the game stores them"
+    if sys.platform == "win32":
+        install = ("To install it, run: winget install --id Gyan.FFmpeg.Essentials -e\n"
+                   "Without winget, download it from https://ffmpeg.org/download.html and add its bin folder to PATH.")
+    else:
+        install = "Install it with your package manager, or from https://ffmpeg.org/download.html"
     raise ExportError(
-        "ffmpeg is needed for flac/mp3 output and for --loops; install it or use --format ogg --loops 1."
+        f"ffmpeg was not found on PATH. It is a free audio converter, needed to {purpose}.\n"
+        f"{install}\n"
+        "Then open a new terminal window, so that it is found, and run the export again.\n"
+        f"To export without ffmpeg, leave out {options}: you get {result}."
     )
 
 
