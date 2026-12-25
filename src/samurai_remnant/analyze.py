@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 
-from . import __version__, artbook
+from . import __version__, artbook, count
 from .errors import BadArchive
 from .formats.gametext import music_titles
 from .formats.ktsr import kt_hash, sounds
@@ -41,16 +41,23 @@ class Report:
 
     def raise_errors(self) -> None:
         """Raise ``BadArchive`` listing every error, with what to do about them; nothing if none."""
-        if not self.errors:
-            return
-        problems = "\n".join(f"  - {e}" for e in self.errors)
-        if self.build is not None and self.build != TESTED_BUILD:
-            cause = (f"This is Steam build {self.build} and fsr-extract {__version__} was tested on {TESTED_BUILD}, "
-                     "so a game update has probably changed these files: check for a newer fsr-extract.")
-        else:
-            cause = ("If the game was updated since, check for a newer fsr-extract; "
-                     "otherwise have Steam verify the game files.")
-        raise BadArchive(f"fsr-extract {__version__} cannot read this game data:\n{problems}\n{cause}")
+        if self.errors:
+            raise unreadable(self.build, self.errors)
+
+
+def unreadable(build: int | None, errors: list[str]) -> BadArchive:
+    """The error for game data that cannot be read: the problems, and what to do about them."""
+    problems = "\n".join(f"  - {e}" for e in errors)
+    if build is None:
+        cause = ("If the game was updated recently, check for a newer fsr-extract; "
+                 "otherwise have Steam verify the game files.")
+    elif build == TESTED_BUILD:
+        cause = (f"This is the Steam build fsr-extract {__version__} was tested on, so the files are probably damaged: "
+                 "have Steam verify the game files.")
+    else:
+        cause = (f"This is Steam build {build} and fsr-extract {__version__} was tested on {TESTED_BUILD}, "
+                 "so a game update has probably changed these files: check for a newer fsr-extract.")
+    return BadArchive(f"fsr-extract {__version__} cannot read this game data:\n{problems}\n{cause}")
 
 
 def analyze(inst: Install, *, pages: bool = True, soundtrack: bool = True) -> Report:
@@ -58,7 +65,8 @@ def analyze(inst: Install, *, pages: bool = True, soundtrack: bool = True) -> Re
     report = Report(build=inst.build)
     if inst.build is not None and inst.build != TESTED_BUILD:
         report.warnings.append(
-            f"the game is Steam build {inst.build}; fsr-extract {__version__} was tested on build {TESTED_BUILD}"
+            f"the game is Steam build {inst.build}, not the one fsr-extract {__version__} was tested on "
+            f"({TESTED_BUILD}); if an export looks wrong, check for a newer fsr-extract"
         )
     if pages and inst.artbook_archive:
         _check_artbook(inst, report)
@@ -94,17 +102,18 @@ def _check_artbook(inst: Install, report: Report) -> None:
     if counts != EXPECTED_SECTIONS:
         have = ", ".join(f"{s}: {counts.get(s, 0)}" for s in EXPECTED_SECTIONS)
         want = ", ".join(f"{s}: {n}" for s, n in EXPECTED_SECTIONS.items())
-        report.warnings.append(f"{archive.name}: {len(book)} artbook pages ({have}); "
+        report.warnings.append(f"{archive.name}: {count(len(book), 'artbook page')} ({have}); "
                                f"build {TESTED_BUILD} has {sum(EXPECTED_SECTIONS.values())} ({want})")
     backgrounds = len(found.pages) - len(book)
     if backgrounds != EXPECTED_BACKGROUNDS:
-        report.warnings.append(f"{archive.name}: {backgrounds} viewer backgrounds; "
+        report.warnings.append(f"{archive.name}: {count(backgrounds, 'viewer background')}; "
                                f"build {TESTED_BUILD} has {EXPECTED_BACKGROUNDS}")
     if found.skipped:
-        report.warnings.append(f"{archive.name}: {len(found.skipped)} sprites outside the known sections "
-                               f"are not exported: {_names(found.skipped)}")
+        report.warnings.append(f"{archive.name}: skipping {count(len(found.skipped), 'image')} "
+                               f"outside the known sections: {_names(found.skipped)}")
     if resized:
-        report.warnings.append(f"{archive.name}: {len(resized)} page textures are not {side}x{side}: {_names(resized)}")
+        report.warnings.append(f"{archive.name}: {count(len(resized), 'page texture')} not {side}x{side}: "
+                               f"{_names(resized)}")
     if all(p.name != COVER_PAGE for p in found.pages):
         report.warnings.append(f"{archive.name}: page {COVER_PAGE}, the soundtrack's default cover, is missing")
 
@@ -126,13 +135,13 @@ def _check_soundtrack(inst: Install, report: Report) -> None:
             elif s.head() != b"OggS":
                 report.errors.append(f"{path.name}: cue {known[s.sound_id]} is not KOVS-wrapped Ogg")
     if unknown:
-        report.warnings.append(f"{unknown} sounds in the music streams are not on the album; "
+        report.warnings.append(f"the music files hold {count(unknown, 'sound')} not on the album; "
                                "a game update may have added music this version does not export")
-    # Missing cues and a missing title archive are reported per track by ost.plan_tracks.
+    # Missing cues and a missing title archive are reported by ost.plan_tracks.
     # The extras are left out: one of them is untitled in the game too.
     titles = music_titles(inst.text_archive) if inst.text_archive else {}
     for lang, table in titles.items():
         untitled = [c for c in tracks if game_title(table, c) is None]
         if untitled:
-            report.warnings.append(f"game text has no usable {lang} title for {len(untitled)} cues "
+            report.warnings.append(f"game text has no usable {lang} title for {count(len(untitled), 'cue')} "
                                    f"({_names(untitled)}); the album's titles are used")

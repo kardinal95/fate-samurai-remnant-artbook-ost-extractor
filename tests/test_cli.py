@@ -10,17 +10,17 @@ from PIL import Image
 from typer.testing import CliRunner
 
 from fakes import FAKE_OGG, RED_BC1, idrk, sprite, texture, write_artbook, write_stream
-from samurai_remnant import __version__, cli, layout, ost
+from samurai_remnant import __version__, artbook, cli, layout, ost
+from samurai_remnant.errors import BadArchive
 from samurai_remnant.formats.fdata import TYPE_G1T, TYPE_SPRITE
 
 
 def test_info_reports_what_can_be_exported(fake_game: Path, runner: CliRunner) -> None:
     result = runner.invoke(cli.app, ["info", "--game", str(fake_game)])
     assert result.exit_code == 0, result.output
-    assert "Digital Artbook & Soundtrack DLC: installed (4K pages" in result.stdout
-    assert "Music titles in game text: ja, en, ko, zh-hans, zh-hant" in result.stdout
-    assert "Artbook pages: 3 (01_ArtWorks: 1, 02_Characters: 1, 04_World: 1), 1 backgrounds" in result.stdout
-    assert "Soundtrack tracks resolved: 1/94" in result.stdout
+    assert "Digital Artbook & Soundtrack DLC: installed (4K pages)" in result.stdout
+    assert "Artbook: 3 pages (Art Works 1, Characters 1, World 1) and 1 background\n" in result.stdout
+    assert "Soundtrack: 1 of 94 tracks found; titles in ja, en, ko, zh-hans, zh-hant" in result.stdout
 
 
 @pytest.mark.parametrize(
@@ -58,7 +58,10 @@ def test_ost_writes_tracks_cover_and_playlist(
     assert (album / "playlist.m3u8").read_text(encoding="utf-8") == "#EXTM3U\nDisc 1/01 en 4.ogg\n"
     with Image.open(album / "cover.jpg") as cover:
         assert cover.size == (1000, 1000)
-    assert "cue bgm074 not found" in result.stdout
+    assert "Wrote 1 track to" in result.stdout
+    # one warning for all missing tracks, not one each
+    assert "93 of 94 album tracks not found in the game files (1-02, 1-03, 1-04, 1-05, 1-06, ...)" in result.stdout
+    assert result.stdout.count("not found in the game files") == 1
 
 
 def test_ost_uses_a_given_cover_and_falls_back_to_japanese_titles(
@@ -93,7 +96,13 @@ def test_a_missing_or_wrong_game_folder_exits_3(
     assert r'--game "D:\My Games\FateSamuraiRemnant"' in result.stderr
     result = runner.invoke(cli.app, ["info", "--game", str(tmp_path / "missing")])
     assert result.exit_code == 3
-    assert "does not look like a Fate/Samurai Remnant install" in result.stderr
+    assert "is not the Fate/Samurai Remnant game folder" in result.stderr
+    assert "FSR_GAME_DIR" not in result.stderr
+    monkeypatch.undo()
+    monkeypatch.setenv("FSR_GAME_DIR", str(tmp_path / "missing"))
+    result = runner.invoke(cli.app, ["info"])
+    assert result.exit_code == 3
+    assert "This folder comes from the FSR_GAME_DIR environment variable." in result.stderr
 
 
 def test_exports_need_the_dlc_and_exit_4(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
@@ -113,8 +122,7 @@ def test_info_without_the_dlc_offers_no_export(fake_game: Path, runner: CliRunne
     assert result.exit_code == 0, result.output
     assert "NOT installed, so neither the artbook nor the soundtrack can be exported" in result.stdout
     assert "https://store.steampowered.com/app/2426930/" in result.stdout
-    assert "base-game BGM files found (exporting them needs the DLC)" in result.stdout
-    assert "tracks resolved" not in result.stdout
+    assert "tracks found" not in result.stdout
 
 
 def test_a_tampered_artbook_exits_6_and_writes_nothing(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
@@ -229,7 +237,22 @@ def test_info_lists_unreadable_game_data_and_exits_6(fake_game: Path, runner: Cl
     assert "Steam build: unknown" in result.stdout
     assert "cannot read this game data:" in result.stderr
     assert "0x272c6efb.file: cue bgm004 is not KOVS-wrapped Ogg" in result.stderr
-    assert "Artbook pages:" not in result.stdout
+    assert "Artbook: " not in result.stdout
+
+
+def test_unreadable_data_met_during_an_export_says_what_to_do(
+    fake_game: Path, tmp_path: Path, runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*args: Any) -> None:
+        raise BadArchive("some.fdata: broken")
+
+    monkeypatch.setattr(ost, "export", fail)
+    monkeypatch.setattr(artbook, "export_pdf", fail)
+    for cmd in ("artbook", "ost"):
+        result = runner.invoke(cli.app, [cmd, "--game", str(fake_game), "--out", str(tmp_path / "out")])
+        assert result.exit_code == 6, cmd
+        assert "cannot read this game data:\n  - some.fdata: broken\n" in result.stderr
+        assert "have Steam verify the game files" in result.stderr
 
 
 def test_exports_warn_about_drift_and_go_on(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:
