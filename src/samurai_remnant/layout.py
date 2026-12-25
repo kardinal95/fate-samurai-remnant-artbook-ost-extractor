@@ -14,8 +14,8 @@ DATA_DIR = Path("b6e28c40")
 ROOT_RDX = DATA_DIR / "root.rdx"  # content group of every .fdata archive
 STREAM_DIR = DATA_DIR / "data"  # KTSR stream files
 
-# root.rdx group of the "Digital Artbook & Soundtrack" DLC (Steam app 2426930).
-ARTBOOK_GROUP = 2
+DLC_APP_ID = 2426930  # the "Digital Artbook & Soundtrack" DLC on Steam
+ARTBOOK_GROUP = 2  # its group in root.rdx
 ARTBOOK_4K = DATA_DIR / "0x8ac3603e.fdata"  # 189 pages + 5 backgrounds, 4096x4096 G1T each
 ARTBOOK_2K = DATA_DIR / "0x6327f8b4.fdata"  # same pages at 2048, after a UI atlas
 

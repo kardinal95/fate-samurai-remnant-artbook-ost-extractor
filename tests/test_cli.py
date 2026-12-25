@@ -100,8 +100,20 @@ def test_exports_need_the_dlc_and_exit_4(fake_game: Path, tmp_path: Path, runner
     for cmd in ("artbook", "ost"):
         result = runner.invoke(cli.app, [cmd, "--game", str(fake_game), "--out", str(tmp_path / "out")])
         assert result.exit_code == 4, cmd
-        assert "not installed" in result.stderr
+        assert f"DLC is not installed in {fake_game}" in result.stderr
+        assert "Properties > DLC" in result.stderr
+        assert "https://store.steampowered.com/app/2426930/" in result.stderr
     assert not (tmp_path / "out").exists()
+
+
+def test_info_without_the_dlc_offers_no_export(fake_game: Path, runner: CliRunner) -> None:
+    (fake_game / layout.ARTBOOK_4K).unlink()
+    result = runner.invoke(cli.app, ["info", "--game", str(fake_game)])
+    assert result.exit_code == 0, result.output
+    assert "NOT installed, so neither the artbook nor the soundtrack can be exported" in result.stdout
+    assert "https://store.steampowered.com/app/2426930/" in result.stdout
+    assert "base-game BGM files found (exporting them needs the DLC)" in result.stdout
+    assert "tracks resolved" not in result.stdout
 
 
 def test_a_tampered_artbook_exits_6_and_writes_nothing(fake_game: Path, tmp_path: Path, runner: CliRunner) -> None:

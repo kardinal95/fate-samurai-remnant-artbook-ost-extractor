@@ -141,7 +141,7 @@ def info(game: GameOpt = None) -> None:
         book = artbook.book_pages(pages)
         counts = ", ".join(f"{section}: {n}" for section, n in Counter(p.section for p in book).items())
         console.print(f"Artbook pages: {len(book)} ({counts}), {len(pages) - len(book)} backgrounds")
-    if inst.bgm_streams:
+    if inst.artbook_archive and inst.bgm_streams:  # without the DLC, ost refuses to export them
         tracks, warnings = ost.plan_tracks(inst)
         console.print(f"Soundtrack tracks resolved: {len(tracks)}/{len(ost.load_album()['tracks'])}")
         for w in warnings:
