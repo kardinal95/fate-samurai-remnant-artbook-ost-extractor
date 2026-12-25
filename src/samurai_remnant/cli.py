@@ -267,7 +267,10 @@ def export_ost(
     )] = None,
     no_cover: Annotated[bool, typer.Option("--no-cover", help="Do not embed cover art.")] = False,
 ) -> None:
-    """Export the soundtrack with tags and cover art."""
+    """Export the soundtrack with tags and cover art.
+
+    Needs the Digital Artbook & Soundtrack DLC installed; the base game alone is not enough.
+    """
     if cover and no_cover:
         raise typer.BadParameter("cannot be combined with --no-cover.", param_hint="--cover")
     inst = _install(game)

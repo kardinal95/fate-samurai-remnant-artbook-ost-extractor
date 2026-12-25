@@ -35,27 +35,29 @@ winget install --id Gyan.FFmpeg.Essentials -e
 If you install it another way, `ffmpeg` has to be on `PATH`. Only `PATH` is searched, never
 the current folder, and on Windows only `ffmpeg.exe` counts (not a `.bat` or `.cmd` wrapper).
 
-Run it with `uvx` straight from GitHub; no clone is needed. The command is `fsr-extract`,
-so `--from` names the repository it comes from:
+Install the `fsr-extract` command straight from GitHub; no clone is needed. The second line
+puts uv's tool folder on `PATH` if it is not there yet (again, open a new window afterwards):
 
 ```powershell
-uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.3 fsr-extract info
+uv tool install git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.3
+uv tool update-shell
 ```
 
-The examples below shorten that to `fsr-extract`:
+Both exports, `artbook` and `ost`, need the Digital Artbook & Soundtrack DLC installed; the
+base game alone is not enough. `info` shows whether it was found.
 
 ```powershell
 fsr-extract info                      # detect the DLC, check the game data, count pages and tracks
 fsr-extract artbook --format pdf      # -> output\Fate Samurai Remnant - Digital Artbook.pdf
 fsr-extract artbook --format html     # -> output\artbook\index.html
 fsr-extract ost                       # -> output\Fate Samurai Remnant OST\Disc N\NN Title.ogg
+fsr-extract ost --format mp3          # -> output\Fate Samurai Remnant OST [MP3]\Disc N\NN Title.mp3
 ```
 
-`@v0.1.3` pins the latest release; leave it off to run the current `main` instead.
-`uvx` caches the build, so add `--refresh` once to pick up a newer version. To keep
-`fsr-extract` on your `PATH` instead, run
-`uv tool install git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.3`
-(add `--reinstall` to update). From a clone, `--from .` works in place of the URL.
+`@v0.1.3` pins the latest release; leave it off to install the current `main` instead. To
+update, run the install command again with the new version, or with `--reinstall` for a newer
+`main`. To run the tool once without installing it, use
+`uvx --from git+https://github.com/kardinal95/fate-samurai-remnant-artbook-ost-extractor@v0.1.3 fsr-extract info`.
 
 The game folder is found automatically: the Steam client's folder (from the Windows
 registry, or the standard install folders) and every library in its `libraryfolders.vdf`.
@@ -151,7 +153,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
 | tox env | What it runs |
 |---|---|
 | `3.14`, `3.15` | pytest with coverage on the versions in `uv.lock`; fails under 70 % |
-| `unlocked-3.14`, `unlocked-3.15` | the same tests on the newest dependencies `pyproject.toml` allows, which is what a `uvx` install gets; needs network |
+| `unlocked-3.14`, `unlocked-3.15` | the same tests on the newest dependencies `pyproject.toml` allows, which is what an install from GitHub gets; needs network |
 | `mypy` | `mypy --strict` over `src` and `tests` |
 | `lint` | `ruff check` |
 | `security` | bandit and pip-audit (locked runtime dependencies); reports only, never fails the run |
